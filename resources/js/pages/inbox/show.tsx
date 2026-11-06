@@ -3,30 +3,67 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { formatWhen } from '@/lib/status';
 import { Head, router } from '@inertiajs/react';
+import { CheckCheck, RotateCcw } from 'lucide-react';
 
-type Item = { id: number; name: string; email: string; type: string; message: string; status: string; created_at: string | null; closed_at: string | null };
+type Item = {
+    id: number;
+    name: string;
+    email: string;
+    type: string;
+    message: string;
+    status: string;
+    created_at: string | null;
+    closed_at: string | null;
+};
 
 export default function Show({ item }: { item: Item }) {
     const setStatus = (status: string) => router.put(route('inbox.update', item.id), { status }, { preserveScroll: true });
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Inbox', href: '/inbox' }, { title: item.name, href: `/inbox/${item.id}` }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Inbox', href: '/inbox' },
+                { title: item.name, href: `/inbox/${item.id}` },
+            ]}
+        >
             <Head title={`Message from ${item.name}`} />
             <div className="flex max-w-2xl flex-col gap-4 p-4">
                 <Flash />
-                <h1 className="text-2xl font-semibold">{item.type}</h1>
-                <p className="text-muted-foreground text-sm">
-                    From {item.name} ({item.email}) · {formatWhen(item.created_at)} · status: {item.status}
-                </p>
-                <p className="whitespace-pre-wrap rounded-md border p-4">{item.message}</p>
-                {item.closed_at && <p className="text-muted-foreground text-xs">Resolved messages are deleted automatically one week after they are resolved.</p>}
+                <div>
+                    <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Reader message</p>
+                    <h1 className="mt-1">{item.type}</h1>
+                </div>
+                <div className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                        <div>
+                            <p className="font-semibold">{item.name}</p>
+                            <p className="text-primary mt-0.5 text-sm">{item.email}</p>
+                        </div>
+                        <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs font-semibold capitalize">{item.status}</span>
+                    </div>
+                    <p className="text-muted-foreground mt-3 text-xs">{formatWhen(item.created_at)}</p>
+                    <p className="mt-5 min-h-24 text-sm leading-relaxed whitespace-pre-wrap">{item.message}</p>
+                </div>
+                {item.closed_at && (
+                    <p className="text-muted-foreground bg-muted/70 rounded-xl p-3 text-xs leading-relaxed">
+                        Resolved messages are deleted automatically one week after they are resolved.
+                    </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                     {item.status !== 'read' && item.status !== 'resolved' && (
                         <Button variant="outline" onClick={() => setStatus('read')}>
                             Mark as read
                         </Button>
                     )}
-                    {item.status !== 'resolved' ? <Button onClick={() => setStatus('resolved')}>Mark as resolved</Button> : <Button variant="outline" onClick={() => setStatus('read')}>Reopen</Button>}
+                    {item.status !== 'resolved' ? (
+                        <Button onClick={() => setStatus('resolved')}>
+                            <CheckCheck className="size-4" aria-hidden="true" /> Mark as resolved
+                        </Button>
+                    ) : (
+                        <Button variant="outline" onClick={() => setStatus('read')}>
+                            <RotateCcw className="size-4" aria-hidden="true" /> Reopen
+                        </Button>
+                    )}
                 </div>
             </div>
         </AppLayout>

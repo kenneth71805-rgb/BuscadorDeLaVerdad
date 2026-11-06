@@ -21,8 +21,7 @@
     --color-brass: #a8801f;
     --color-brass-text: #7a5a0e;
 
-    --font-sans:
-        ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -72,6 +71,19 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+.workspace-content textarea {
+    min-height: 7rem;
+    line-height: 1.6;
+}
+
+.workspace-content fieldset label {
+    cursor: pointer;
+}
+
+.workspace-content summary {
+    text-underline-offset: 0.2em;
+}
+
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -91,74 +103,74 @@
 }
 
 :root {
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
+    --background: hsl(42, 38%, 97%);
+    --foreground: hsl(150, 24%, 13%);
     --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
+    --card-foreground: hsl(150, 24%, 13%);
     --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
+    --popover-foreground: hsl(150, 24%, 13%);
+    --primary: hsl(148, 55%, 22%);
+    --primary-foreground: hsl(0, 0%, 100%);
+    --secondary: hsl(42, 28%, 92%);
+    --secondary-foreground: hsl(150, 24%, 18%);
+    --muted: hsl(42, 24%, 94%);
+    --muted-foreground: hsl(145, 8%, 42%);
+    --accent: hsl(145, 28%, 92%);
+    --accent-foreground: hsl(148, 55%, 22%);
+    --destructive: hsl(0, 66%, 48%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --border: hsl(42, 18%, 87%);
+    --input: hsl(42, 18%, 84%);
+    --ring: hsl(148, 55%, 30%);
     --chart-1: hsl(12, 76%, 61%);
     --chart-2: hsl(173, 58%, 39%);
     --chart-3: hsl(197, 37%, 24%);
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
-    --sidebar-primary: hsl(0, 0%, 10%);
-    --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: hsl(0, 0%, 94%);
-    --sidebar-accent-foreground: hsl(0, 0%, 30%);
-    --sidebar-border: hsl(0, 0%, 91%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    --radius: 0.75rem;
+    --sidebar-background: hsl(42, 38%, 95%);
+    --sidebar-foreground: hsl(150, 24%, 18%);
+    --sidebar-primary: hsl(148, 55%, 22%);
+    --sidebar-primary-foreground: hsl(0, 0%, 100%);
+    --sidebar-accent: hsl(145, 28%, 90%);
+    --sidebar-accent-foreground: hsl(148, 55%, 22%);
+    --sidebar-border: hsl(42, 18%, 87%);
+    --sidebar-ring: hsl(148, 55%, 30%);
 }
 
 .dark {
-    --background: hsl(0, 0%, 3.9%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(0, 0%, 3.9%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(0, 0%, 98%);
-    --primary-foreground: hsl(0, 0%, 9%);
-    --secondary: hsl(0, 0%, 14.9%);
-    --secondary-foreground: hsl(0, 0%, 98%);
-    --muted: hsl(0, 0%, 6.9%);
-    --muted-foreground: hsl(0, 0%, 63.9%);
-    --accent: hsl(0, 0%, 14.9%);
-    --accent-foreground: hsl(0, 0%, 98%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: hsl(0, 0%, 83.1%);
+    --background: hsl(150, 16%, 8%);
+    --foreground: hsl(42, 25%, 94%);
+    --card: hsl(150, 14%, 11%);
+    --card-foreground: hsl(42, 25%, 94%);
+    --popover: hsl(150, 14%, 11%);
+    --popover-foreground: hsl(42, 25%, 94%);
+    --primary: hsl(145, 42%, 60%);
+    --primary-foreground: hsl(150, 24%, 10%);
+    --secondary: hsl(150, 12%, 17%);
+    --secondary-foreground: hsl(42, 25%, 94%);
+    --muted: hsl(150, 12%, 15%);
+    --muted-foreground: hsl(42, 12%, 68%);
+    --accent: hsl(150, 12%, 18%);
+    --accent-foreground: hsl(145, 42%, 72%);
+    --destructive: hsl(0, 58%, 52%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --border: hsl(150, 10%, 22%);
+    --input: hsl(150, 10%, 24%);
+    --ring: hsl(145, 42%, 60%);
     --chart-1: hsl(220, 70%, 50%);
     --chart-2: hsl(160, 60%, 45%);
     --chart-3: hsl(30, 80%, 55%);
     --chart-4: hsl(280, 65%, 60%);
     --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(0, 0%, 7%);
-    --sidebar-foreground: hsl(0, 0%, 80%);
-    --sidebar-primary: hsl(360, 100%, 100%);
-    --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: hsl(0, 0%, 15.9%);
-    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
-    --sidebar-border: hsl(0, 0%, 15.9%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    --sidebar-background: hsl(150, 18%, 10%);
+    --sidebar-foreground: hsl(42, 20%, 88%);
+    --sidebar-primary: hsl(145, 42%, 60%);
+    --sidebar-primary-foreground: hsl(150, 24%, 10%);
+    --sidebar-accent: hsl(150, 12%, 18%);
+    --sidebar-accent-foreground: hsl(145, 42%, 72%);
+    --sidebar-border: hsl(150, 10%, 22%);
+    --sidebar-ring: hsl(145, 42%, 60%);
 }
 
 @layer base {
@@ -167,6 +179,340 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-foreground antialiased;
+        font-feature-settings: 'ss01' on;
+    }
+
+    ::selection {
+        background: hsl(148, 35%, 82%);
+        color: hsl(150, 24%, 13%);
+    }
+
+    button,
+    a,
+    input,
+    select,
+    textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    :where(button, a, input, select, textarea):focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--ring) 40%, transparent);
+        outline-offset: 2px;
+    }
+}
+
+.workspace-app {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--color-forest) 5%, transparent), transparent 34rem), var(--background);
+}
+
+.workspace-content {
+    background: transparent;
+}
+
+.workspace-content > header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    backdrop-filter: blur(16px);
+}
+
+.workspace-content > :not(header) {
+    width: 100%;
+}
+
+.workspace-content table {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.workspace-content table thead {
+    background: var(--muted);
+    color: var(--muted-foreground);
+}
+
+.workspace-content table th {
+    padding: 0.85rem 1rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.workspace-content table td {
+    padding: 0.9rem 1rem;
+}
+
+.workspace-content table tbody tr {
+    transition: background-color 140ms ease;
+}
+
+.workspace-content table tbody tr:hover {
+    background: color-mix(in srgb, var(--color-forest) 4%, var(--card));
+}
+
+.workspace-content input:not([type='checkbox']):not([type='radio']),
+.workspace-content select,
+.workspace-content textarea {
+    color: var(--foreground);
+    background-color: var(--card);
+    border-radius: calc(var(--radius) - 0.15rem);
+    transition:
+        border-color 140ms ease,
+        box-shadow 140ms ease,
+        background-color 140ms ease;
+}
+
+.workspace-content input:not([type='checkbox']):not([type='radio']):focus,
+.workspace-content select:focus,
+.workspace-content textarea:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 14%, transparent);
+    outline: none;
+}
+
+.workspace-content img {
+    border-radius: calc(var(--radius) - 0.1rem);
+}
+
+.workspace-content > .flex.flex-col,
+.workspace-content > form.flex.flex-col,
+.workspace-content > .p-4 {
+    max-width: 90rem;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.workspace-content > .flex.flex-col,
+.workspace-content > form.flex.flex-col {
+    gap: 1.5rem;
+}
+
+.workspace-content form.flex.flex-col:not([class*='rounded-']) {
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 0.25rem);
+    background: var(--card);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.workspace-content form.flex.flex-col > fieldset {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
+    padding: 1rem;
+}
+
+.workspace-content h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.7vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+}
+
+.workspace-content h2 {
+    letter-spacing: -0.02em;
+}
+
+.workspace-content dl.grid > div:not([class*='rounded-']) {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 1.15rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.workspace-content dl.grid dt {
+    line-height: 1.45;
+}
+
+.workspace-content dl.grid dd:first-of-type {
+    margin-top: 0.65rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+}
+
+.workspace-content section[aria-labelledby]:not([class*='rounded-']) {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: clamp(1rem, 2vw, 1.5rem);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.workspace-content section[aria-labelledby] > h2 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.workspace-content a:not([class*='bg-']):not([class*='text-white']) {
+    text-underline-offset: 0.2em;
+}
+
+.workspace-content ul.divide-y {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+}
+
+.workspace-content ul.divide-y > li {
+    padding: 0.95rem 1rem;
+}
+
+.workspace-content ul.divide-y > li + li {
+    border-top: 1px solid var(--border);
+}
+
+.workspace-content nav[aria-label='Pagination'] a {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-color: var(--border);
+    border-radius: 0.7rem;
+    background-color: var(--card);
+    color: var(--foreground);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease,
+        border-color 140ms ease;
+}
+
+.workspace-content nav[aria-label='Pagination'] a:hover {
+    border-color: var(--ring);
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+.workspace-content nav[aria-label='Pagination'] a.bg-primary {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.workspace-content label {
+    color: var(--foreground);
+}
+
+.workspace-content input[type='file'] {
+    max-width: 100%;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--muted);
+    padding: 0.75rem;
+    color: var(--foreground);
+}
+
+.workspace-content :where(button, a, input, select, textarea):focus-visible {
+    outline-offset: 3px;
+}
+
+.workspace-content .overflow-x-auto {
+    border-radius: var(--radius);
+}
+
+.workspace-content table {
+    min-width: 38rem;
+}
+
+.workspace-content td a,
+.workspace-content li a {
+    color: var(--primary);
+}
+
+.workspace-content td a:hover,
+.workspace-content li a:hover {
+    color: var(--accent-foreground);
+}
+
+.workspace-content .bg-green-50 {
+    border-color: color-mix(in srgb, #15803d 28%, var(--border));
+}
+
+.workspace-content .bg-amber-50 {
+    border-color: color-mix(in srgb, #b45309 30%, var(--border));
+}
+
+.workspace-content .bg-red-50 {
+    border-color: color-mix(in srgb, #b91c1c 26%, var(--border));
+}
+
+.dark .workspace-content .bg-white {
+    background-color: var(--card);
+}
+
+.dark .workspace-content .bg-green-50,
+.dark .workspace-content .bg-green-100 {
+    background-color: color-mix(in srgb, #166534 24%, var(--card));
+    color: #bbf7d0;
+}
+
+.dark .workspace-content .bg-amber-50 {
+    background-color: color-mix(in srgb, #92400e 24%, var(--card));
+    color: #fde68a;
+}
+
+.dark .workspace-content .bg-red-50 {
+    background-color: color-mix(in srgb, #991b1b 24%, var(--card));
+    color: #fecaca;
+}
+
+.dark .workspace-content .text-green-700,
+.dark .workspace-content .text-green-800 {
+    color: #bbf7d0;
+}
+
+.dark .workspace-content .text-amber-700,
+.dark .workspace-content .text-amber-900 {
+    color: #fde68a;
+}
+
+.dark .workspace-content .text-red-700 {
+    color: #fecaca;
+}
+
+.dark .workspace-content .text-blue-600 {
+    color: #93c5fd;
+}
+
+.dark ::selection {
+    background: hsl(145, 35%, 32%);
+    color: hsl(42, 25%, 97%);
+}
+
+@media (max-width: 640px) {
+    .workspace-content > .flex.flex-col,
+    .workspace-content > form.flex.flex-col,
+    .workspace-content > .p-4 {
+        padding: 1.25rem 1rem;
+    }
+
+    .workspace-content table {
+        min-width: 34rem;
+    }
+
+    .workspace-content ul.divide-y > li {
+        padding: 0.85rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
     }
 }

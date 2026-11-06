@@ -2,7 +2,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 export type ArticleDraft = { id: number; title: string; subtitle: string | null; body: string; category_id: number; lead_media_id: number | null };
@@ -10,7 +10,15 @@ export type MediaOption = { id: number; url: string; alt: string; is_public: boo
 
 type FormData = { title: string; subtitle: string; body: string; category_id: number | ''; lead_media_id: number | null };
 
-export default function ArticleForm({ article, categories, media }: { article?: ArticleDraft; categories: { id: number; name: string }[]; media: MediaOption[] }) {
+export default function ArticleForm({
+    article,
+    categories,
+    media,
+}: {
+    article?: ArticleDraft;
+    categories: { id: number; name: string }[];
+    media: MediaOption[];
+}) {
     const { data, setData, post, put, processing, errors } = useForm<FormData>({
         title: article?.title ?? '',
         subtitle: article?.subtitle ?? '',
@@ -75,27 +83,40 @@ export default function ArticleForm({ article, categories, media }: { article?: 
                     required
                     className="border-input bg-background rounded-md border p-3 font-serif text-base leading-relaxed"
                 />
-                <p className="text-muted-foreground text-xs">Separate paragraphs with a blank line. Images and rich formatting are coming in a later stage.</p>
+                <p className="text-muted-foreground text-xs">
+                    Separate paragraphs with a blank line. Images and rich formatting are coming in a later stage.
+                </p>
                 <InputError message={errors.body} />
             </div>
 
-            <fieldset className="grid gap-2">
-                <legend className="mb-1 text-sm font-medium">Lead photo (optional)</legend>
+            <fieldset className="grid gap-3">
+                <legend className="mb-1 px-1 text-sm font-semibold">
+                    Lead photo <span className="text-muted-foreground font-normal">(optional)</span>
+                </legend>
                 <div className="flex flex-wrap gap-3">
-                    <label className="flex w-28 flex-col items-center gap-1 rounded border p-2 text-xs">
+                    <label
+                        className={`flex w-28 cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-xs transition-colors ${data.lead_media_id === null ? 'border-primary bg-primary/5 text-primary' : 'bg-card hover:bg-accent'}`}
+                    >
                         <input type="radio" name="lead" checked={data.lead_media_id === null} onChange={() => setData('lead_media_id', null)} />
                         No photo
                     </label>
                     {media.map((m) => (
-                        <label key={m.id} className="flex w-28 flex-col items-center gap-1 rounded border p-2 text-xs">
-                            <img src={m.url} alt={m.alt} className="aspect-[4/3] w-full rounded object-cover" />
+                        <label
+                            key={m.id}
+                            className={`flex w-28 cursor-pointer flex-col items-center gap-2 rounded-xl border p-2 text-xs transition-colors ${data.lead_media_id === m.id ? 'border-primary bg-primary/5 text-primary' : 'bg-card hover:bg-accent'}`}
+                        >
+                            <img src={m.url} alt={m.alt} className="aspect-[4/3] w-full rounded-lg object-cover" />
                             <input type="radio" name="lead" checked={data.lead_media_id === m.id} onChange={() => setData('lead_media_id', m.id)} />
                             {m.is_public ? 'Approved' : 'Awaiting approval'}
                         </label>
                     ))}
                 </div>
                 <p className="text-muted-foreground text-xs">
-                    Upload photos in the <a href="/media" className="underline">Media library</a> first. An editor must approve a photo before the article can be published with it.
+                    Upload photos in the{' '}
+                    <Link href="/media" className="text-primary font-medium underline">
+                        Media library
+                    </Link>{' '}
+                    first. An editor must approve a photo before the article can be published with it.
                 </p>
                 <InputError message={errors.lead_media_id} />
             </fieldset>

@@ -11,7 +11,13 @@ export default function Index({ categories }: { categories: Row[] }) {
             <Head title="Categories" />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Categories</h1>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Editorial structure</p>
+                        <h1 className="mt-1">Categories</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Organize stories into sections and control how they appear on the public site.
+                        </p>
+                    </div>
                     <Button asChild>
                         <Link href="/admin/categories/create">New category</Link>
                     </Button>
@@ -35,8 +41,16 @@ export default function Index({ categories }: { categories: Row[] }) {
                                     <td className="py-2 pr-4">{c.sort_order}</td>
                                     <td className="py-2 pr-4 font-medium">{c.name}</td>
                                     <td className="py-2 pr-4">/{c.slug}</td>
-                                    <td className="py-2 pr-4">{c.articles_count}</td>
-                                    <td className="py-2 pr-4">{c.is_active ? (c.show_in_nav ? 'Active' : 'Active (not in menu)') : 'Inactive'}</td>
+                                    <td className="py-2 pr-4">
+                                        <span className="bg-muted rounded-full px-2.5 py-1 text-xs font-semibold">{c.articles_count}</span>
+                                    </td>
+                                    <td className="py-2 pr-4">
+                                        <span
+                                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${c.is_active ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
+                                        >
+                                            {c.is_active ? (c.show_in_nav ? 'Active · in menu' : 'Active · hidden') : 'Inactive'}
+                                        </span>
+                                    </td>
                                     <td className="py-2 text-right">
                                         <Link href={`/admin/categories/${c.id}/edit`} className="underline">
                                             Edit

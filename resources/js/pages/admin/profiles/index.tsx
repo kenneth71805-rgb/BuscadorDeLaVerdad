@@ -11,7 +11,11 @@ export default function Index({ profiles }: { profiles: Row[] }) {
             <Head title="Editorial board" />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Editorial board and Category Heads</h1>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">People & bylines</p>
+                        <h1 className="mt-1">Editorial board</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">Manage public staff profiles, positions, and category assignments.</p>
+                    </div>
                     <Button asChild>
                         <Link href="/admin/profiles/create">New profile</Link>
                     </Button>
@@ -36,7 +40,13 @@ export default function Index({ profiles }: { profiles: Row[] }) {
                                     <td className="py-2 pr-4 font-medium">{p.name}</td>
                                     <td className="py-2 pr-4">{p.position}</td>
                                     <td className="py-2 pr-4">{p.category ?? '—'}</td>
-                                    <td className="py-2 pr-4">{!p.is_public ? 'Hidden' : p.archived ? 'Former member' : 'Shown'}</td>
+                                    <td className="py-2 pr-4">
+                                        <span
+                                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${!p.is_public ? 'bg-muted text-muted-foreground' : p.archived ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'}`}
+                                        >
+                                            {!p.is_public ? 'Hidden' : p.archived ? 'Former member' : 'Public'}
+                                        </span>
+                                    </td>
                                     <td className="py-2 text-right">
                                         <Link href={`/admin/profiles/${p.id}/edit`} className="underline">
                                             Edit

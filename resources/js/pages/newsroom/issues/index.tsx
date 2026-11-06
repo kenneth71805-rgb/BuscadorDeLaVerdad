@@ -11,7 +11,11 @@ export default function Index({ issues }: { issues: Row[] }) {
             <Head title="Publication issues" />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Publication issues</h1>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">The archive</p>
+                        <h1 className="mt-1">Publication issues</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">Publish and maintain the downloadable editions of the paper.</p>
+                    </div>
                     <Button asChild>
                         <Link href="/newsroom/issues/create">New issue</Link>
                     </Button>
@@ -21,7 +25,20 @@ export default function Index({ issues }: { issues: Row[] }) {
                     {issues.map((i) => (
                         <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                             <span>
-                                <span className="font-medium">{i.title}</span> <span className="text-muted-foreground">· {i.issue_date} · {i.is_public ? 'Public' : 'Private'}{i.has_pdf ? '' : ' · no PDF'}</span>
+                                <span className="font-semibold">{i.title}</span>
+                                <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                    <span>{i.issue_date}</span>
+                                    <span
+                                        className={`rounded-full px-2.5 py-1 font-semibold ${i.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
+                                    >
+                                        {i.is_public ? 'Public' : 'Private'}
+                                    </span>
+                                    {!i.has_pdf && (
+                                        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                            PDF missing
+                                        </span>
+                                    )}
+                                </span>
                             </span>
                             <Link href={`/newsroom/issues/${i.id}/edit`} className="underline">
                                 Edit

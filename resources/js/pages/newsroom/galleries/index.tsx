@@ -11,7 +11,13 @@ export default function Index({ galleries }: { galleries: Row[] }) {
             <Head title="Galleries" />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Photo galleries</h1>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Visual journalism</p>
+                        <h1 className="mt-1">Photo galleries</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Curate photo stories and review which images are ready for public release.
+                        </p>
+                    </div>
                     <Button asChild>
                         <Link href="/newsroom/galleries/create">New gallery</Link>
                     </Button>
@@ -21,7 +27,13 @@ export default function Index({ galleries }: { galleries: Row[] }) {
                     {galleries.map((g) => (
                         <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                             <span>
-                                <span className="font-medium">{g.title}</span> <span className="text-muted-foreground">· {g.status} · {g.public_items} of {g.items} photos approved for the public</span>
+                                <span className="font-semibold">{g.title}</span>
+                                <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                    <span className="bg-muted rounded-full px-2.5 py-1 capitalize">{g.status}</span>
+                                    <span>
+                                        {g.public_items} of {g.items} photos approved for the public
+                                    </span>
+                                </span>
                             </span>
                             <Link href={`/newsroom/galleries/${g.id}/edit`} className="underline">
                                 Edit

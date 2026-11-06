@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ImagePlus, ShieldCheck, UploadCloud } from 'lucide-react';
 import { FormEventHandler, useRef } from 'react';
 
 type Item = {
@@ -32,24 +33,47 @@ function Card({ item }: { item: Item }) {
     const save: FormEventHandler<HTMLFormElement> = (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        router.put(route('media.update', item.id), { alt: String(f.get('alt')), caption: String(f.get('caption') ?? ''), credit: String(f.get('credit') ?? '') }, { preserveScroll: true });
+        router.put(
+            route('media.update', item.id),
+            { alt: String(f.get('alt')), caption: String(f.get('caption') ?? ''), credit: String(f.get('credit') ?? '') },
+            { preserveScroll: true },
+        );
     };
 
     return (
-        <li className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-            <img src={item.url} alt={item.alt} className="aspect-[4/3] w-full rounded object-cover" loading="lazy" />
-            <p className={item.is_public ? 'font-medium text-green-700' : 'font-medium text-amber-700'}>{item.is_public ? 'Approved for public release' : 'Not approved (private)'}</p>
-            <p className="text-muted-foreground text-xs">
+        <li className="border-border/80 bg-card flex flex-col gap-3 rounded-2xl border p-3 text-sm shadow-sm transition-shadow hover:shadow-md">
+            <div className="bg-muted overflow-hidden rounded-xl">
+                <img
+                    src={item.url}
+                    alt={item.alt}
+                    className="aspect-[4/3] w-full rounded-none object-cover transition-transform duration-300 hover:scale-[1.02]"
+                    loading="lazy"
+                />
+            </div>
+            <p
+                className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${item.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}
+            >
+                {item.is_public && <ShieldCheck className="size-3.5" aria-hidden="true" />}
+                {item.is_public ? 'Approved for public release' : 'Not approved · private'}
+            </p>
+            <p className="text-muted-foreground text-xs leading-relaxed">
                 {item.uploader} · {item.width}×{item.height}
                 {item.credit ? ` · Photo: ${item.credit}` : ''}
             </p>
             {item.caption && <p className="text-xs italic">{item.caption}</p>}
 
             {item.can_edit && (
-                <details>
-                    <summary className="cursor-pointer text-xs underline">Edit details</summary>
+                <details className="border-border rounded-xl border p-3">
+                    <summary className="text-primary cursor-pointer text-xs font-semibold">Edit details</summary>
                     <form onSubmit={save} className="mt-2 grid gap-2">
-                        <Input name="alt" defaultValue={item.alt} placeholder="Description for screen readers" required maxLength={300} aria-label="Alt text" />
+                        <Input
+                            name="alt"
+                            defaultValue={item.alt}
+                            placeholder="Description for screen readers"
+                            required
+                            maxLength={300}
+                            aria-label="Alt text"
+                        />
                         <Input name="caption" defaultValue={item.caption ?? ''} placeholder="Caption" maxLength={500} aria-label="Caption" />
                         <Input name="credit" defaultValue={item.credit ?? ''} placeholder="Photographer credit" maxLength={150} aria-label="Credit" />
                         <Button type="submit" size="sm" variant="outline">
@@ -59,14 +83,24 @@ function Card({ item }: { item: Item }) {
                 </details>
             )}
 
-            <div className="mt-auto flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
                 {item.can_release && (
-                    <Button size="sm" variant={item.is_public ? 'outline' : 'default'} onClick={() => router.put(route('media.release', item.id), { public: !item.is_public }, { preserveScroll: true })}>
+                    <Button
+                        size="sm"
+                        variant={item.is_public ? 'outline' : 'default'}
+                        onClick={() => router.put(route('media.release', item.id), { public: !item.is_public }, { preserveScroll: true })}
+                    >
                         {item.is_public ? 'Withdraw' : 'Approve for public'}
                     </Button>
                 )}
                 {item.can_delete && (
-                    <Button size="sm" variant="destructive" onClick={() => confirm('Delete this photo permanently?') && router.delete(route('media.destroy', item.id), { preserveScroll: true })}>
+                    <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() =>
+                            confirm('Delete this photo permanently?') && router.delete(route('media.destroy', item.id), { preserveScroll: true })
+                        }
+                    >
                         Delete
                     </Button>
                 )}
@@ -78,7 +112,12 @@ function Card({ item }: { item: Item }) {
 
 export default function Index({ items }: Props) {
     const fileRef = useRef<HTMLInputElement>(null);
-    const { data, setData, post, processing, errors, reset } = useForm<{ file: File | null; alt: string; caption: string; credit: string }>({ file: null, alt: '', caption: '', credit: '' });
+    const { data, setData, post, processing, errors, reset } = useForm<{ file: File | null; alt: string; caption: string; credit: string }>({
+        file: null,
+        alt: '',
+        caption: '',
+        credit: '',
+    });
 
     const upload: FormEventHandler = (e) => {
         e.preventDefault();
@@ -96,14 +135,33 @@ export default function Index({ items }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Media library', href: '/media' }]}>
             <Head title="Media library" />
             <div className="flex flex-col gap-6 p-4">
-                <h1 className="text-2xl font-semibold">Media library</h1>
+                <div>
+                    <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Photojournalism</p>
+                    <h1 className="mt-1">Media library</h1>
+                    <p className="text-muted-foreground mt-2 text-sm">Upload, describe, and approve newsroom photography for publication.</p>
+                </div>
                 <Flash />
 
-                <form onSubmit={upload} className="grid max-w-2xl gap-3 rounded-md border p-4">
-                    <h2 className="font-semibold">Upload a photo</h2>
+                <form onSubmit={upload} className="border-border/80 bg-card grid max-w-3xl gap-4 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="flex items-start gap-3">
+                        <span className="bg-primary/8 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                            <UploadCloud className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <h2 className="font-display text-xl font-semibold">Upload a photo</h2>
+                            <p className="text-muted-foreground mt-1 text-xs">JPEG, PNG or WebP · up to 8 MB</p>
+                        </div>
+                    </div>
                     <div className="grid gap-1">
                         <Label htmlFor="file">Photo (JPEG, PNG or WebP, up to 8 MB)</Label>
-                        <input id="file" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData('file', e.target.files?.[0] ?? null)} required />
+                        <input
+                            id="file"
+                            ref={fileRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => setData('file', e.target.files?.[0] ?? null)}
+                            required
+                        />
                         <InputError message={errors.file} />
                     </div>
                     <div className="grid gap-1">
@@ -119,16 +177,26 @@ export default function Index({ items }: Props) {
                         <Label htmlFor="credit">Photographer credit</Label>
                         <Input id="credit" value={data.credit} onChange={(e) => setData('credit', e.target.value)} maxLength={150} />
                     </div>
-                    <p className="text-muted-foreground text-xs">Uploads stay private until an editor approves them for public release. Location data and other hidden metadata are removed automatically.</p>
+                    <p className="text-muted-foreground bg-muted/70 flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed">
+                        <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        Uploads stay private until an editor approves them for public release. Location data and other hidden metadata are removed
+                        automatically.
+                    </p>
                     <div>
                         <Button type="submit" disabled={processing}>
-                            Upload
+                            <ImagePlus className="size-4" aria-hidden="true" /> {processing ? 'Uploading…' : 'Upload photo'}
                         </Button>
                     </div>
                 </form>
 
                 {items.data.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">No photos yet.</p>
+                    <div className="border-border/80 bg-card rounded-2xl border px-6 py-10 text-center shadow-sm">
+                        <span className="bg-muted text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-2xl">
+                            <ImagePlus className="size-5" aria-hidden="true" />
+                        </span>
+                        <h2 className="font-display mt-3 text-xl font-semibold">No photos yet</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">Upload a photo to start building the media library.</p>
+                    </div>
                 ) : (
                     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {items.data.map((m) => (
@@ -141,7 +209,11 @@ export default function Index({ items }: Props) {
                     {items.links
                         .filter((l) => l.url)
                         .map((l) => (
-                            <Link key={l.label} href={l.url!} className={`rounded border px-3 py-1 ${l.active ? 'bg-primary text-primary-foreground' : ''}`}>
+                            <Link
+                                key={l.label}
+                                href={l.url!}
+                                className={`rounded border px-3 py-1 ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
+                            >
                                 {pageLabel(l.label)}
                             </Link>
                         ))}

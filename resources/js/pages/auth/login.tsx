@@ -53,6 +53,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             placeholder="email@example.com"
+                            className="dark:border-white/20 dark:bg-[hsl(150_10%_9%)] dark:placeholder:text-white/55"
                         />
                         <InputError message={errors.email} />
                     </div>
@@ -75,12 +76,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Password"
+                            className="dark:border-white/20 dark:bg-[hsl(150_10%_9%)] dark:placeholder:text-white/55"
                         />
                         <InputError message={errors.password} />
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
+                        <Checkbox id="remember" name="remember" tabIndex={3} className="dark:border-white/45" />
                         <Label htmlFor="remember">Remember me</Label>
                     </div>
 
@@ -91,7 +93,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 </div>
             </form>
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
+            {status && <div className="mb-4 text-center text-sm font-medium text-green-700 dark:text-green-300">{status}</div>}
         </AuthLayout>
     );
 }

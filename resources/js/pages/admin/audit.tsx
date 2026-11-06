@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { formatWhen } from '@/lib/status';
 import { Head, Link, router } from '@inertiajs/react';
+import { Search, ShieldCheck } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 type Log = { id: number; action: string; actor: string; subject: string | null; meta: Record<string, unknown> | null; at: string | null };
@@ -14,7 +15,12 @@ type Props = {
 const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
 
 export default function Audit({ logs, filters, staff }: Props) {
-    const [f, setF] = useState({ action: filters.action ?? '', actor: filters.actor ? String(filters.actor) : '', from: filters.from ?? '', to: filters.to ?? '' });
+    const [f, setF] = useState({
+        action: filters.action ?? '',
+        actor: filters.actor ? String(filters.actor) : '',
+        from: filters.from ?? '',
+        to: filters.to ?? '',
+    });
 
     const apply: FormEventHandler = (e) => {
         e.preventDefault();
@@ -25,17 +31,40 @@ export default function Audit({ logs, filters, staff }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Audit log', href: '/admin/audit' }]}>
             <Head title="Audit log" />
             <div className="flex flex-col gap-4 p-4">
-                <h1 className="text-2xl font-semibold">Audit log</h1>
-                <p className="text-muted-foreground max-w-2xl text-sm">A permanent record of important actions: who did what, and when. Entries cannot be edited or deleted from the website. Visible to Admins only.</p>
+                <div className="flex items-start gap-3">
+                    <span className="bg-primary/8 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
+                        <ShieldCheck className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Security & accountability</p>
+                        <h1 className="mt-1">Audit log</h1>
+                        <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed">
+                            A permanent record of important actions: who did what, and when. Entries cannot be edited or deleted from the website.
+                            Visible to Admins only.
+                        </p>
+                    </div>
+                </div>
 
-                <form onSubmit={apply} className="flex flex-wrap items-end gap-2 text-sm">
+                <form onSubmit={apply} className="border-border/80 bg-card flex flex-wrap items-end gap-3 rounded-2xl border p-4 text-sm shadow-sm">
+                    <div className="text-primary flex h-9 items-center gap-2 pr-1 text-xs font-semibold tracking-wide uppercase">
+                        <Search className="size-4" aria-hidden="true" /> Narrow entries
+                    </div>
                     <label className="grid gap-1">
                         Action starts with
-                        <Input value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} placeholder="e.g. article." className="w-44" />
+                        <Input
+                            value={f.action}
+                            onChange={(e) => setF({ ...f, action: e.target.value })}
+                            placeholder="e.g. article."
+                            className="w-44"
+                        />
                     </label>
                     <label className="grid gap-1">
                         Person
-                        <select value={f.actor} onChange={(e) => setF({ ...f, actor: e.target.value })} className="border-input bg-background h-9 rounded-md border px-2">
+                        <select
+                            value={f.actor}
+                            onChange={(e) => setF({ ...f, actor: e.target.value })}
+                            className="border-input bg-background h-9 rounded-md border px-2"
+                        >
                             <option value="">Anyone</option>
                             {staff.map((s) => (
                                 <option key={s.id} value={s.id}>
@@ -46,11 +75,21 @@ export default function Audit({ logs, filters, staff }: Props) {
                     </label>
                     <label className="grid gap-1">
                         From
-                        <input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className="border-input bg-background h-9 rounded-md border px-2" />
+                        <input
+                            type="date"
+                            value={f.from}
+                            onChange={(e) => setF({ ...f, from: e.target.value })}
+                            className="border-input bg-background h-9 rounded-md border px-2"
+                        />
                     </label>
                     <label className="grid gap-1">
                         To
-                        <input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="border-input bg-background h-9 rounded-md border px-2" />
+                        <input
+                            type="date"
+                            value={f.to}
+                            onChange={(e) => setF({ ...f, to: e.target.value })}
+                            className="border-input bg-background h-9 rounded-md border px-2"
+                        />
                     </label>
                     <Button type="submit" variant="outline">
                         Filter
@@ -89,11 +128,17 @@ export default function Audit({ logs, filters, staff }: Props) {
                     </table>
                 </div>
                 <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
-                    {logs.links.filter((l) => l.url).map((l) => (
-                        <Link key={l.label} href={l.url!} className={`rounded border px-3 py-1 ${l.active ? 'bg-primary text-primary-foreground' : ''}`}>
-                            {pageLabel(l.label)}
-                        </Link>
-                    ))}
+                    {logs.links
+                        .filter((l) => l.url)
+                        .map((l) => (
+                            <Link
+                                key={l.label}
+                                href={l.url!}
+                                className={`rounded border px-3 py-1 ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
+                            >
+                                {pageLabel(l.label)}
+                            </Link>
+                        ))}
                 </nav>
             </div>
         </AppLayout>

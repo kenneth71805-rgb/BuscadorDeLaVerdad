@@ -36,13 +36,21 @@ export default function Index({ staff, filters }: Props) {
             <Head title="Staff accounts" />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Staff accounts</h1>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Access & permissions</p>
+                        <h1 className="mt-1">Staff accounts</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">Manage newsroom access, roles, and category responsibilities.</p>
+                    </div>
                     <Button asChild>
                         <Link href="/admin/staff/create">Add staff account</Link>
                     </Button>
                 </div>
 
-                {flash?.success && <p className="rounded-md border border-green-600/30 bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">{flash.success}</p>}
+                {flash?.success && (
+                    <p className="rounded-md border border-green-600/30 bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">
+                        {flash.success}
+                    </p>
+                )}
 
                 <form onSubmit={search} className="flex max-w-md gap-2">
                     <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" aria-label="Search staff" />
@@ -74,7 +82,13 @@ export default function Index({ staff, filters }: Props) {
                                         {m.position && <div className="text-muted-foreground text-xs">{m.position}</div>}
                                     </td>
                                     <td className="py-2 pr-4">{m.categories.join(', ') || '—'}</td>
-                                    <td className="py-2 pr-4">{m.is_active ? 'Active' : 'Deactivated'}</td>
+                                    <td className="py-2 pr-4">
+                                        <span
+                                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${m.is_active ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
+                                        >
+                                            {m.is_active ? 'Active' : 'Deactivated'}
+                                        </span>
+                                    </td>
                                     <td className="py-2 text-right">
                                         <Link href={`/admin/staff/${m.id}/edit`} className="underline">
                                             Edit

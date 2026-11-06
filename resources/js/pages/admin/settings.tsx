@@ -5,9 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, useForm } from '@inertiajs/react';
+import { Globe2, Save, Sparkles } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
-type Values = Record<'contact_email' | 'contact_address' | 'facebook_url' | 'instagram_url' | 'about_history' | 'about_mission' | 'about_vision' | 'about_principles', string> & { assistant_enabled: boolean };
+type Values = Record<
+    'contact_email' | 'contact_address' | 'facebook_url' | 'instagram_url' | 'about_history' | 'about_mission' | 'about_vision' | 'about_principles',
+    string
+> & { assistant_enabled: boolean };
 
 const textareas: [Exclude<keyof Values, 'assistant_enabled'>, string][] = [
     ['about_history', 'Background and history'],
@@ -38,10 +42,21 @@ export default function Settings({ settings }: { settings: Record<string, string
     return (
         <AppLayout breadcrumbs={[{ title: 'Site settings', href: '/admin/settings' }]}>
             <Head title="Site settings" />
-            <form onSubmit={submit} className="flex max-w-2xl flex-col gap-5 p-4">
-                <h1 className="text-2xl font-semibold">Site settings</h1>
+            <form onSubmit={submit} className="border-border/80 bg-card flex max-w-3xl flex-col gap-5 rounded-2xl border p-5 shadow-sm sm:p-7">
+                <div className="flex items-start gap-3">
+                    <span className="bg-primary/8 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                        <Globe2 className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Public website</p>
+                        <h1 className="mt-1">Site settings</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">Update the contact details, public About page, and reader helper.</p>
+                    </div>
+                </div>
                 <Flash />
-                <p className="text-muted-foreground text-sm">Everything here is shown publicly on the Contact and About pages. Empty fields are simply left out.</p>
+                <p className="text-muted-foreground text-sm">
+                    Everything here is shown publicly on the Contact and About pages. Empty fields are simply left out.
+                </p>
 
                 <div className="grid gap-2">
                     <Label htmlFor="contact_email">Official contact email</Label>
@@ -64,24 +79,40 @@ export default function Settings({ settings }: { settings: Record<string, string
                     <InputError message={errors.instagram_url} />
                 </div>
 
-                <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" checked={data.assistant_enabled} onChange={(e) => setData('assistant_enabled', e.target.checked)} className="mt-1" />
+                <label className="border-border bg-muted/50 flex items-start gap-3 rounded-xl border p-4 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={data.assistant_enabled}
+                        onChange={(e) => setData('assistant_enabled', e.target.checked)}
+                        className="mt-1"
+                    />
                     <span>
-                        Show the automated website helper on public pages.
-                        <span className="text-muted-foreground block text-xs">It is a rule-based FAQ helper (not AI). Manage its answers under Helper FAQ.</span>
+                        <span className="flex items-center gap-2 font-semibold">
+                            <Sparkles className="text-primary size-4" aria-hidden="true" /> Show the automated website helper on public pages.
+                        </span>
+                        <span className="text-muted-foreground block text-xs">
+                            It is a rule-based FAQ helper (not AI). Manage its answers under Helper FAQ.
+                        </span>
                     </span>
                 </label>
 
                 {textareas.map(([key, label]) => (
                     <div key={key} className="grid gap-2">
                         <Label htmlFor={key}>{label}</Label>
-                        <textarea id={key} value={data[key]} onChange={(e) => setData(key, e.target.value)} rows={5} className="border-input bg-background rounded-md border p-2 text-sm" />
+                        <textarea
+                            id={key}
+                            value={data[key]}
+                            onChange={(e) => setData(key, e.target.value)}
+                            rows={5}
+                            className="border-input bg-background rounded-md border p-2 text-sm"
+                        />
                         <InputError message={errors[key]} />
                     </div>
                 ))}
 
                 <div>
                     <Button type="submit" disabled={processing}>
+                        <Save className="size-4" aria-hidden="true" />
                         Save settings
                     </Button>
                 </div>

@@ -3,7 +3,26 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BarChart3, Database, Bell, BookOpen, CalendarDays, CalendarPlus, ClipboardList, GalleryHorizontal, Image, Inbox, LayoutGrid, Newspaper, Settings, MessageCircleQuestion, ScrollText, Tags, UserSquare, Users } from 'lucide-react';
+import {
+    BarChart3,
+    Bell,
+    BookOpen,
+    CalendarDays,
+    CalendarPlus,
+    ClipboardList,
+    Database,
+    GalleryHorizontal,
+    Image,
+    Inbox,
+    LayoutGrid,
+    MessageCircleQuestion,
+    Newspaper,
+    ScrollText,
+    Settings,
+    Tags,
+    UserSquare,
+    Users,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const navByRole: Record<string, NavItem[]> = {
@@ -60,7 +79,7 @@ export function AppSidebar() {
     const home = items[0]?.url ?? '/dashboard';
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="inset" className="border-sidebar-border/80">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
