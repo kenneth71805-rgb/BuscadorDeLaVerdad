@@ -94,6 +94,23 @@ it('stores an issue PDF privately under a generated name and lists it publicly',
     $this->get('/issues/october-2026-issue')->assertOk()->assertInertia(fn (Assert $p) => $p->where('issue.title', 'October 2026 Issue'));
 });
 
+it('accepts a plain PDF when active-content names only appear in printed text', function () {
+    $pageContent = 'BT /F1 12 Tf 36 700 Td (/JavaScript /JS /Launch /EmbeddedFile /RichMedia) Tj ET';
+    $pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Title (A printed mention of /JavaScript) >>\nendobj\n"
+        ."2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
+        ."3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n"
+        ."4 0 obj\n<< /Length ".strlen($pageContent)." >>\nstream\n{$pageContent}\nendstream\nendobj\n"
+        ."trailer\n<< /Root 1 0 R >>\n%%EOF\n";
+
+    $this->actingAs(User::factory()->editor()->create())->post('/newsroom/issues', issuePayload([
+        'edition' => UploadedFile::fake()->createWithContent('plain-edition.pdf', $pdf),
+    ]))->assertRedirect('/newsroom/issues');
+
+    $issue = Issue::firstOrFail();
+    expect($issue->pdf_path)->toStartWith('issues/');
+    Storage::disk('local')->assertExists($issue->pdf_path);
+});
+
 it('serves a public issue as a download only, and keeps private issues private', function () {
     $editor = User::factory()->editor()->create();
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['is_public' => false]))->assertRedirect();
@@ -151,6 +168,8 @@ it('refuses fake or dangerous PDFs and invalid image editions', function () {
 
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('a.pdf', 'just some text')]))->assertSessionHasErrors('edition');
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('b.pdf', plainPdf('/Names << /JavaScript 9 0 R >>'))]))->assertSessionHasErrors('edition');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('escaped.pdf', plainPdf('/Names << /Java#53cript 9 0 R >>'))]))->assertSessionHasErrors('edition');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('attachments.pdf', plainPdf('/Names << /EmbeddedFiles 9 0 R >>'))]))->assertSessionHasErrors('edition');
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('c.pdf', "<?php system('id'); ?>")]))->assertSessionHasErrors('edition');
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('not-an-image.png', 'not an image')]))->assertSessionHasErrors('edition');
 
@@ -189,6 +208,49 @@ it('shows a cover only when it is approved for public release', function () {
 
     $cover->forceFill(['is_public' => true])->save();
     $this->get('/issues/october-2026-issue')->assertInertia(fn (Assert $p) => $p->where('issue.cover.url', $cover->url('medium')));
+});
+
+it('uploads an issue cover privately and replaces the selected library cover', function () {
+    $editor = User::factory()->editor()->create();
+    $existingCover = galleryPhoto(true);
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['cover_media_id' => $existingCover->id]))->assertRedirect();
+    $issue = Issue::firstOrFail();
+
+    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", issuePayload([
+        'cover' => UploadedFile::fake()->image('cover.png', 1200, 800),
+        'cover_alt' => 'A student reading the issue',
+    ]))->assertRedirect();
+
+    $cover = Media::findOrFail($issue->fresh()->cover_media_id);
+    expect($cover->id)->not->toBe($existingCover->id)
+        ->and($cover->alt)->toBe('A student reading the issue')
+        ->and($cover->is_public)->toBeFalse();
+    foreach (['thumb', 'medium', 'large', 'original'] as $variant) {
+        Storage::disk('local')->assertExists("{$cover->path}/{$variant}.jpg");
+    }
+    $this->get('/issues/october-2026-issue')->assertInertia(fn (Assert $p) => $p->where('issue.cover', null));
+
+    $this->actingAs($editor)->put("/media/{$cover->id}/release", ['public' => true])->assertRedirect();
+    $this->get('/issues/october-2026-issue')->assertInertia(fn (Assert $p) => $p->where('issue.cover.url', $cover->url('medium')));
+});
+
+it('rejects invalid uploaded issue covers without changing the existing cover', function () {
+    $editor = User::factory()->editor()->create();
+    $cover = galleryPhoto(false);
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['cover_media_id' => $cover->id]))->assertRedirect();
+    $issue = Issue::firstOrFail();
+
+    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", issuePayload([
+        'cover' => UploadedFile::fake()->image('cover.png', 1200, 800),
+    ]))->assertSessionHasErrors('cover_alt');
+
+    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", issuePayload([
+        'cover' => UploadedFile::fake()->createWithContent('cover.jpg', '<?php echo "not an image";'),
+        'cover_alt' => 'A cover image',
+    ]))->assertSessionHasErrors('cover');
+
+    expect($issue->fresh()->cover_media_id)->toBe($cover->id)
+        ->and(Media::count())->toBe(1);
 });
 
 it('keeps issue management away from heads and guests', function () {

@@ -19,6 +19,8 @@ class IssueRequest extends FormRequest
             'issue_date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:2000'],
             'cover_media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'cover' => ['nullable', 'file', 'max:8192'],
+            'cover_alt' => ['required_with:cover', 'nullable', 'string', 'max:300'],
             'is_public' => ['required', 'boolean'],
             'edition' => [$this->route('issue') ? 'nullable' : 'required', 'file', 'max:40960'],
         ];

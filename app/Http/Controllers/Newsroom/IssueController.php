@@ -9,6 +9,7 @@ use App\Http\Requests\IssueRequest;
 use App\Models\AuditLog;
 use App\Models\Issue;
 use App\Models\Media;
+use App\Services\MediaStore;
 use App\Support\ImageVariants;
 use App\Support\PdfValidator;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class IssueController extends Controller
         return Inertia::render('newsroom/issues/create', ['media' => $this->library()]);
     }
 
-    public function store(IssueRequest $request)
+    public function store(IssueRequest $request, MediaStore $mediaStore)
     {
         $data = $request->validated();
         $edition = $request->file('edition');
@@ -45,7 +46,7 @@ class IssueController extends Controller
         }
 
         $issue = new Issue(['title' => $data['title'], 'description' => $data['description'] ?? null,
-            'issue_date' => $data['issue_date'], 'cover_media_id' => $data['cover_media_id'] ?? null]);
+            'issue_date' => $data['issue_date'], 'cover_media_id' => $this->coverMediaId($request, $data, $mediaStore)]);
         $issue->slug = $this->uniqueSlug($data['title']);
         $issue->is_public = (bool) $data['is_public'];
         $issue->created_by = $request->user()->id;
@@ -67,13 +68,13 @@ class IssueController extends Controller
         ]);
     }
 
-    public function update(IssueRequest $request, Issue $issue)
+    public function update(IssueRequest $request, Issue $issue, MediaStore $mediaStore)
     {
         $data = $request->validated();
         $edition = $request->file('edition');
 
         $issue->fill(['title' => $data['title'], 'description' => $data['description'] ?? null,
-            'issue_date' => $data['issue_date'], 'cover_media_id' => $data['cover_media_id'] ?? null]); // slug stays fixed
+            'issue_date' => $data['issue_date'], 'cover_media_id' => $this->coverMediaId($request, $data, $mediaStore)]); // slug stays fixed
         $issue->is_public = (bool) $data['is_public'];
 
         $oldPaths = array_filter([$issue->pdf_path, $issue->image_path]);
@@ -155,6 +156,23 @@ class IssueController extends Controller
     {
         return Media::latest('id')->limit(120)->get()
             ->map(fn (Media $m) => ['id' => $m->id, 'url' => $m->url('thumb'), 'alt' => $m->alt, 'is_public' => $m->is_public])->all();
+    }
+
+    private function coverMediaId(IssueRequest $request, array $data, MediaStore $mediaStore): ?int
+    {
+        if (! $request->hasFile('cover')) {
+            return $data['cover_media_id'] ?? null;
+        }
+
+        try {
+            $media = $mediaStore->store($request->file('cover'), $request->user(), $data['cover_alt']);
+        } catch (InvalidImage $e) {
+            throw ValidationException::withMessages(['cover' => $e->getMessage()]);
+        }
+
+        AuditLog::record('media.uploaded', $media, ['source' => 'issue_cover'], $request->user());
+
+        return $media->id;
     }
 
     private function uniqueSlug(string $title): string

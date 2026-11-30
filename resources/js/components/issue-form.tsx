@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useRef } from 'react';
 
 export type IssueData = {
     id: number;
@@ -21,6 +21,8 @@ type FormData = {
     issue_date: string;
     description: string;
     cover_media_id: number | null;
+    cover: File | null;
+    cover_alt: string;
     is_public: boolean;
     edition: File | null;
     _method: string;
@@ -32,10 +34,13 @@ export default function IssueForm({ issue, media }: { issue?: IssueData; media: 
         issue_date: issue?.issue_date ?? '',
         description: issue?.description ?? '',
         cover_media_id: issue?.cover_media_id ?? null,
+        cover: null,
+        cover_alt: '',
         is_public: issue?.is_public ?? false,
         edition: null,
         _method: issue ? 'put' : 'post',
     });
+    const coverInput = useRef<HTMLInputElement>(null);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -88,12 +93,45 @@ export default function IssueForm({ issue, media }: { issue?: IssueData; media: 
             </div>
             <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">Cover image (optional; must be approved for public release to show)</legend>
-                <MediaPicker
-                    single
-                    media={media}
-                    selected={data.cover_media_id ? [data.cover_media_id] : []}
-                    onChange={(ids) => setData('cover_media_id', ids[0] ?? null)}
-                />
+                <div className="grid gap-2">
+                    <Label htmlFor="cover">Upload a new cover image (JPG, PNG, or WebP; up to 8 MB)</Label>
+                    <input
+                        ref={coverInput}
+                        id="cover"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] ?? null;
+                            setData('cover', file);
+                            if (file) setData('cover_media_id', null);
+                        }}
+                    />
+                    <InputError message={errors.cover} />
+                    <Label htmlFor="cover_alt">Image description (required when uploading a new cover)</Label>
+                    <Input
+                        id="cover_alt"
+                        value={data.cover_alt}
+                        onChange={(e) => setData('cover_alt', e.target.value)}
+                        maxLength={300}
+                        required={!!data.cover}
+                    />
+                    <InputError message={errors.cover_alt} />
+                </div>
+                <p className="text-muted-foreground text-sm">Or select an existing image from the media library:</p>
+                {media.length > 0 ? (
+                    <MediaPicker
+                        single
+                        media={media}
+                        selected={data.cover_media_id ? [data.cover_media_id] : []}
+                        onChange={(ids) => {
+                            setData('cover_media_id', ids[0] ?? null);
+                            setData('cover', null);
+                            if (coverInput.current) coverInput.current.value = '';
+                        }}
+                    />
+                ) : (
+                    <p className="text-muted-foreground text-sm">No images are currently available in the media library.</p>
+                )}
                 <InputError message={errors.cover_media_id} />
             </fieldset>
             <label className="flex items-center gap-2 text-sm">
