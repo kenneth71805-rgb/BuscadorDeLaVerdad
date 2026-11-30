@@ -5,8 +5,21 @@ import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export type AssignmentData = { id: number; title: string; description: string | null; category_id: number; assigned_to: number; due_at: string; status: string };
-type Props = { assignment?: AssignmentData; categories: { id: number; name: string }[]; staff: { id: number; name: string; role: string }[]; readOnly?: boolean };
+export type AssignmentData = {
+    id: number;
+    title: string;
+    description: string | null;
+    category_id: number;
+    assigned_to: number;
+    due_at: string;
+    status: string;
+};
+type Props = {
+    assignment?: AssignmentData;
+    categories: { id: number; name: string }[];
+    staff: { id: number; name: string; role: string }[];
+    readOnly?: boolean;
+};
 type FormData = { title: string; description: string; category_id: number | ''; assigned_to: number | ''; due_at: string };
 
 export default function AssignmentForm({ assignment, categories, staff, readOnly }: Props) {
@@ -36,12 +49,25 @@ export default function AssignmentForm({ assignment, categories, staff, readOnly
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="description">Details (optional)</Label>
-                    <textarea id="description" value={data.description} onChange={(e) => setData('description', e.target.value)} rows={4} maxLength={2000} className="border-input bg-background rounded-md border p-2 text-sm" />
+                    <textarea
+                        id="description"
+                        value={data.description}
+                        onChange={(e) => setData('description', e.target.value)}
+                        rows={4}
+                        maxLength={2000}
+                        className="border-input bg-background rounded-md border p-2 text-sm"
+                    />
                     <InputError message={errors.description} />
                 </div>
                 <div className="grid gap-2">
-                    <Label htmlFor="category_id">Category</Label>
-                    <select id="category_id" className={select} value={data.category_id} onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))} required>
+                    <Label htmlFor="category_id">Section</Label>
+                    <select
+                        id="category_id"
+                        className={select}
+                        value={data.category_id}
+                        onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
+                        required
+                    >
                         <option value="">Choose…</option>
                         {categories.map((c) => (
                             <option key={c.id} value={c.id}>
@@ -53,7 +79,13 @@ export default function AssignmentForm({ assignment, categories, staff, readOnly
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="assigned_to">Assign to</Label>
-                    <select id="assigned_to" className={select} value={data.assigned_to} onChange={(e) => setData('assigned_to', e.target.value === '' ? '' : Number(e.target.value))} required>
+                    <select
+                        id="assigned_to"
+                        className={select}
+                        value={data.assigned_to}
+                        onChange={(e) => setData('assigned_to', e.target.value === '' ? '' : Number(e.target.value))}
+                        required
+                    >
                         <option value="">Choose…</option>
                         {staff.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -65,7 +97,14 @@ export default function AssignmentForm({ assignment, categories, staff, readOnly
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="due_at">Deadline</Label>
-                    <input id="due_at" type="datetime-local" value={data.due_at} onChange={(e) => setData('due_at', e.target.value)} required className="border-input bg-background h-10 rounded-md border px-3 text-sm" />
+                    <input
+                        id="due_at"
+                        type="datetime-local"
+                        value={data.due_at}
+                        onChange={(e) => setData('due_at', e.target.value)}
+                        required
+                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                    />
                     <InputError message={errors.due_at} />
                 </div>
             </fieldset>

@@ -13,7 +13,7 @@ enum Role: string
         return match ($this) {
             self::Admin => 'Admin',
             self::EditorInChief => 'Editor-in-Chief',
-            self::CategoryHead => 'Head of Category',
+            self::CategoryHead => 'Section Head',
         };
     }
 }

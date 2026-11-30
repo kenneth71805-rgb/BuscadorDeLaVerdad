@@ -26,6 +26,7 @@ Route::get('galleries', [Site\GalleryController::class, 'index'])->name('site.ga
 Route::get('galleries/{slug}', [Site\GalleryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('site.gallery');
 Route::get('issues', [Site\IssueController::class, 'index'])->name('site.issues');
 Route::get('issues/{slug}', [Site\IssueController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('site.issue');
+Route::get('issues/{slug}/image', [Site\IssueController::class, 'image'])->where('slug', '[a-z0-9-]+')->name('site.issue.image');
 Route::get('issues/{slug}/download', [Site\IssueController::class, 'download'])->where('slug', '[a-z0-9-]+')->name('site.issue.download');
 Route::get('archives', [Site\ArchiveController::class, 'index'])->name('site.archives');
 Route::get('archives/{year}', [Site\ArchiveController::class, 'year'])->whereNumber('year')->name('site.archive');

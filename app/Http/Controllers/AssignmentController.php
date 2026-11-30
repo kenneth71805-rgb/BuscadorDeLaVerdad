@@ -33,6 +33,8 @@ class AssignmentController extends Controller
                 'id' => $a->id, 'title' => $a->title, 'category' => $a->category->name, 'assignee' => $a->assignee->name,
                 'due_at' => $a->due_at->toIso8601String(), 'status' => $a->status, 'overdue' => $a->isOverdue(),
                 'can_edit' => $user->can('update', $a), 'mine' => $a->assigned_to === $user->id,
+                'archived_at' => $a->archived_at?->toIso8601String(),
+                'can_archive' => $user->can('update', $a),
             ]);
 
         return Inertia::render('assignments/index', ['items' => $items, 'filters' => ['status' => $status, 'mine' => $mine], 'statuses' => Assignment::STATUSES]);
@@ -96,6 +98,22 @@ class AssignmentController extends Controller
         AuditLog::record('assignment.status_changed', $assignment, ['status' => $data['status']], $request->user());
 
         return back()->with('success', 'Status updated.');
+    }
+
+    public function archive(Request $request, Assignment $assignment)
+    {
+        $this->authorize('update', $assignment);
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $assignment->archived_at = $data['archived'] ? ($assignment->archived_at ?? now()) : null;
+        $assignment->save();
+        AuditLog::record(
+            $data['archived'] ? 'assignment.archived' : 'assignment.restored',
+            $assignment,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
+
+        return back()->with('success', $data['archived'] ? 'Assignment archived.' : 'Assignment restored.');
     }
 
     private function options(Request $request): array

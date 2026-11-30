@@ -76,6 +76,24 @@ it('hides other categories from a head, in the list and by direct address', func
     $this->actingAs($head)->post("/articles/{$foreign->id}/transition", ['to' => 'submitted'])->assertForbidden();
 });
 
+it('shows an edit action for drafts a category head can update', function () {
+    $category = Category::factory()->create();
+    $head = httpHead($category);
+    $article = httpArticle($category, $head);
+    $submittedArticle = httpArticle($category, $head, S::Submitted);
+
+    $this->actingAs($head)->get('/articles?status=draft')->assertInertia(fn (Assert $page) => $page
+        ->component('articles/index')
+        ->has('articles.data', 1)
+        ->where('articles.data.0.id', $article->id)
+        ->where('articles.data.0.can_edit', true));
+
+    $this->actingAs($head)->get('/articles?status=submitted')->assertInertia(fn (Assert $page) => $page
+        ->has('articles.data', 1)
+        ->where('articles.data.0.id', $submittedArticle->id)
+        ->where('articles.data.0.can_edit', false));
+});
+
 it('lets a head edit a draft but not an article already submitted', function () {
     $cat = Category::factory()->create();
     $head = httpHead($cat);
@@ -153,5 +171,43 @@ it('offers each person only the actions they may take', function () {
         ->component('articles/show')->has('actions', 1)->where('actions.0.to', 'submitted'));
 
     $this->actingAs(User::factory()->admin()->create())->get("/articles/{$article->id}")
-        ->assertInertia(fn (Assert $page) => $page->has('actions', 0)); // no override permission
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('actions', 2)
+            ->where('actions.0.to', 'submitted')
+            ->where('actions.1.to', 'approved'));
+});
+
+it('lets an admin approve an in-review article without the override flag', function () {
+    $category = Category::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $article = httpArticle($category, User::factory()->head()->create(), S::InReview);
+
+    $this->actingAs($admin)->get("/articles/{$article->id}")->assertInertia(fn (Assert $page) => $page
+        ->has('actions', 3)
+        ->where('actions.0.to', 'approved'));
+
+    $this->actingAs($admin)->post("/articles/{$article->id}/transition", [
+        'to' => 'approved',
+        'reason' => 'Reviewed and approved by the admin.',
+    ])->assertRedirect();
+
+    expect($article->fresh()->status)->toBe(S::Approved);
+});
+
+it('lets an admin approve a draft directly without intermediate workflow steps', function () {
+    $category = Category::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $article = httpArticle($category, User::factory()->head()->create(), S::Draft);
+
+    $this->actingAs($admin)->get("/articles/{$article->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('actions.1.to', 'approved'));
+
+    $this->actingAs($admin)->post("/articles/{$article->id}/transition", [
+        'to' => 'approved',
+        'reason' => 'Reviewed and approved directly by the admin.',
+    ])->assertRedirect();
+
+    expect($article->fresh()->status)->toBe(S::Approved)
+        ->and($article->statusHistory()->where('to_status', S::Approved->value)->value('reason'))
+        ->toBe('Reviewed and approved directly by the admin.');
 });

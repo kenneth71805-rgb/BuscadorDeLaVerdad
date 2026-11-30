@@ -23,9 +23,9 @@ enum ArticleStatus: string
     case Archived = 'archived';
 
     /** @return list<self> */
-    public function allowedNext(): array
+    public function allowedNext(bool $allowAdminApproval = false): array
     {
-        return match ($this) {
+        $next = match ($this) {
             self::Draft => [self::Submitted],
             self::Submitted => [self::CategoryApproved, self::RevisionRequested, self::Rejected],
             self::CategoryApproved => [self::InReview, self::RevisionRequested],
@@ -38,11 +38,26 @@ enum ArticleStatus: string
             self::Rejected => [self::Archived],
             self::Archived => [],
         };
+
+        if ($allowAdminApproval
+            && ! in_array(self::Approved, $next, true)
+            && in_array($this, [
+                self::Draft,
+                self::Submitted,
+                self::CategoryApproved,
+                self::InReview,
+                self::RevisionRequested,
+                self::Resubmitted,
+            ], true)) {
+            $next[] = self::Approved;
+        }
+
+        return $next;
     }
 
-    public function canTransitionTo(self $to): bool
+    public function canTransitionTo(self $to, bool $allowAdminApproval = false): bool
     {
-        return in_array($to, $this->allowedNext(), true);
+        return in_array($to, $this->allowedNext($allowAdminApproval), true);
     }
 
     /** Transitions that require a written reason (stored in status history). */

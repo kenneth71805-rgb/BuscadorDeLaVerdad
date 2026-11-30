@@ -6,6 +6,8 @@ use App\Models\CalendarEvent;
 use App\Models\Category;
 use App\Models\User;
 use App\Services\Notifier;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function planHead(Category $category, bool $review = true): User
@@ -143,6 +145,127 @@ it('rejects an event that ends before it starts', function () {
     $this->actingAs(User::factory()->editor()->create())->post('/newsroom/events', [
         'title' => 'Bad', 'starts_at' => '2026-12-02 10:00', 'ends_at' => '2026-12-01 10:00', 'is_public' => false,
     ])->assertSessionHasErrors('ends_at');
+});
+
+it('shows public events in the selected monthly calendar and upcoming list', function () {
+    $this->travelTo('2026-03-15 12:00:00');
+
+    $marchEvent = new CalendarEvent(['title' => 'March campus fair', 'starts_at' => '2026-03-21 10:00']);
+    $marchEvent->forceFill(['is_public' => true])->save();
+
+    $aprilEvent = new CalendarEvent(['title' => 'April club showcase', 'starts_at' => '2026-04-02 10:00']);
+    $aprilEvent->forceFill(['is_public' => true])->save();
+
+    $privateEvent = new CalendarEvent(['title' => 'Staff planning meeting', 'starts_at' => '2026-03-23 10:00']);
+    $privateEvent->save();
+
+    $archivedEvent = new CalendarEvent(['title' => 'Archived fair', 'starts_at' => '2026-03-24 10:00']);
+    $archivedEvent->forceFill(['is_public' => true, 'archived_at' => now()])->save();
+
+    $this->get('/events?month=2026-03')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('site/events')
+        ->where('month', '2026-03')
+        ->where('monthLabel', 'March 2026')
+        ->where('previousMonth', '2026-02')
+        ->where('nextMonth', '2026-04')
+        ->has('calendarEvents', 1)
+        ->where('calendarEvents.0.title', 'March campus fair')
+        ->where('calendarEvents.0.date', '2026-03-21')
+        ->has('events.data', 2)
+        ->where('events.data.0.title', 'March campus fair')
+        ->where('events.data.1.title', 'April club showcase'));
+});
+
+it('paginates upcoming public events for scroll loading', function () {
+    $this->travelTo('2026-03-15 12:00:00');
+
+    foreach (range(1, 11) as $number) {
+        $event = new CalendarEvent([
+            'title' => "Campus event {$number}",
+            'starts_at' => now()->addDays($number),
+        ]);
+        $event->forceFill(['is_public' => true])->save();
+    }
+
+    $this->get('/events')->assertInertia(fn (Assert $page) => $page
+        ->component('site/events')
+        ->has('events.data', 10)
+        ->where('events.data.0.title', 'Campus event 1'));
+
+    $this->get('/events?page=2')->assertInertia(fn (Assert $page) => $page
+        ->component('site/events')
+        ->has('events.data', 1)
+        ->where('events.data.0.title', 'Campus event 11'));
+});
+
+it('imports public Philippine and Dasmariñas holidays idempotently as public events', function () {
+    Http::preventStrayRequests();
+    Http::fake([
+        'date.nager.at/api/v3/PublicHolidays/2026/PH' => Http::response([
+            [
+                'date' => '2026-01-01',
+                'localName' => 'Bagong Taon',
+                'name' => "New Year's Day",
+                'global' => true,
+                'types' => ['Public'],
+            ],
+            [
+                'date' => '2026-03-12',
+                'localName' => 'Local observance',
+                'name' => 'Local observance',
+                'global' => false,
+                'types' => ['Public'],
+            ],
+            [
+                'date' => '2026-04-01',
+                'localName' => 'School holiday',
+                'name' => 'School holiday',
+                'global' => true,
+                'types' => ['School'],
+            ],
+        ]),
+    ]);
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs(User::factory()->head()->create())
+        ->post('/newsroom/events/import-holidays', ['year' => 2026])
+        ->assertForbidden();
+
+    $this->from('/newsroom/events')->actingAs($admin)
+        ->post('/newsroom/events/import-holidays', ['year' => 2026])
+        ->assertRedirect('/newsroom/events')
+        ->assertSessionHas('success', '2 holiday events imported; 0 already existed.');
+
+    $national = CalendarEvent::query()->where('title', "New Year's Day")->firstOrFail();
+    $local = CalendarEvent::query()->where('title', 'Dasmariñas City Holiday')->firstOrFail();
+
+    expect($national->is_public)->toBeTrue()
+        ->and($national->location)->toBe('Philippines')
+        ->and($national->created_by)->toBe($admin->id);
+    expect($local->starts_at->toDateString())->toBe('2026-11-26')
+        ->and($local->location)->toBe('Dasmariñas City, Cavite')
+        ->and($local->is_public)->toBeTrue();
+    expect(CalendarEvent::count())->toBe(2);
+
+    $this->from('/newsroom/events')->actingAs($admin)
+        ->post('/newsroom/events/import-holidays', ['year' => 2026])
+        ->assertSessionHas('success', '0 holiday events imported; 2 already existed.');
+
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://date.nager.at/api/v3/PublicHolidays/2026/PH');
+    expect(CalendarEvent::count())->toBe(2);
+});
+
+it('shows an error and imports nothing if the national holiday provider fails', function () {
+    Http::preventStrayRequests();
+    Http::fake([
+        'date.nager.at/api/v3/PublicHolidays/2026/PH' => Http::response([], 503),
+    ]);
+
+    $this->actingAs(User::factory()->editor()->create())
+        ->post('/newsroom/events/import-holidays', ['year' => 2026])
+        ->assertSessionHasErrors('holiday_import');
+
+    expect(CalendarEvent::count())->toBe(0);
 });
 
 // ---------- notifications from editorial decisions ----------

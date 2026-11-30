@@ -57,7 +57,8 @@ it('removes an inactive or hidden category from the public menu', function () {
 // ---------- about + profiles ----------
 
 it('shows only approved profiles on the public About page, and keeps former members separate', function () {
-    StaffProfile::create(['name' => 'Shown Person', 'position' => 'Head, News', 'sort_order' => 1])->forceFill(['is_public' => true])->save();
+    $news = Category::factory()->create(['name' => 'News']);
+    StaffProfile::create(['name' => 'Shown Person', 'position' => 'Head', 'category_id' => $news->id, 'bio' => 'Covers campus news.', 'sort_order' => 1])->forceFill(['is_public' => true])->save();
     StaffProfile::create(['name' => 'Private Person', 'position' => 'Head, Sports', 'sort_order' => 2]);
     StaffProfile::create(['name' => 'Former Head', 'position' => 'Head, Features', 'sort_order' => 3])->forceFill(['is_public' => true, 'archived_at' => now()])->save();
     StaffProfile::create(['name' => 'Hidden Former', 'position' => 'Head, Literary', 'sort_order' => 4])->forceFill(['archived_at' => now()])->save();
@@ -65,6 +66,8 @@ it('shows only approved profiles on the public About page, and keeps former memb
     $this->get('/about')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('site/about')
         ->has('current', 1)->where('current.0.name', 'Shown Person')
+        ->where('current.0.section', 'News')
+        ->where('current.0.bio', 'Covers campus news.')
         ->has('former', 1)->where('former.0.name', 'Former Head')
         ->missing('current.0.email'));
 });
@@ -76,7 +79,8 @@ it('lets an admin manage profiles, nobody else', function () {
     $this->actingAs(User::factory()->head()->create())->post('/admin/profiles', $payload)->assertForbidden();
     $this->actingAs(User::factory()->admin()->create())->post('/admin/profiles', $payload)->assertRedirect('/admin/profiles');
 
-    expect(StaffProfile::firstOrFail()->is_public)->toBeTrue();
+    $profile = StaffProfile::firstOrFail();
+    expect($profile->is_public)->toBeTrue()->and($profile->bio)->toBe('Writes.');
 });
 
 it('rejects unsafe profile links', function () {

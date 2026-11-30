@@ -1,3 +1,4 @@
+import ArchiveAction from '@/components/archive-action';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -9,7 +10,17 @@ import { FormEventHandler, useState } from 'react';
 
 type Props = {
     articles: {
-        data: { id: number; title: string; category: string; author: string; status: string; updated_at: string | null }[];
+        data: {
+            id: number;
+            title: string;
+            category: string;
+            author: string;
+            status: string;
+            archived_at: string | null;
+            can_edit: boolean;
+            can_archive: boolean;
+            updated_at: string | null;
+        }[];
         links: { url: string | null; label: string; active: boolean }[];
     };
     filters: { status: string | null; q: string };
@@ -128,10 +139,11 @@ export default function Index({ articles, filters }: Props) {
                             <thead className="border-b text-xs uppercase">
                                 <tr>
                                     <th className="py-2 pr-4">Headline</th>
-                                    <th className="py-2 pr-4">Category</th>
+                                    <th className="py-2 pr-4">Section</th>
                                     <th className="py-2 pr-4">Author</th>
                                     <th className="py-2 pr-4">Status</th>
                                     <th className="py-2">Updated</th>
+                                    <th className="py-2 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -145,16 +157,39 @@ export default function Index({ articles, filters }: Props) {
                                         <td className="py-2 pr-4">{a.category}</td>
                                         <td className="py-2 pr-4">{a.author}</td>
                                         <td className="py-2 pr-4">
-                                            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle(a.status)}`}>
-                                                {statusLabels[a.status] ?? a.status}
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                    a.archived_at
+                                                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                                                        : statusStyle(a.status)
+                                                }`}
+                                            >
+                                                {a.archived_at
+                                                    ? `Archived · ${statusLabels[a.status] ?? a.status}`
+                                                    : (statusLabels[a.status] ?? a.status)}
                                             </span>
                                         </td>
                                         <td className="text-muted-foreground py-2">{formatWhen(a.updated_at)}</td>
+                                        <td className="py-2 text-right">
+                                            {a.can_edit && (
+                                                <Button asChild size="sm" variant="outline" className="mr-2">
+                                                    <Link href={`/articles/${a.id}/edit`}>Edit</Link>
+                                                </Button>
+                                            )}
+                                            {a.can_archive && (
+                                                <ArchiveAction
+                                                    href={route('articles.archive', a.id)}
+                                                    archived={Boolean(a.archived_at)}
+                                                    noun={`article "${a.title}"`}
+                                                />
+                                            )}
+                                            {!a.can_edit && !a.can_archive && <span className="text-muted-foreground">—</span>}
+                                        </td>
                                     </tr>
                                 ))}
                                 {articles.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="text-muted-foreground py-6 text-center">
+                                        <td colSpan={6} className="text-muted-foreground py-6 text-center">
                                             <span className="mx-auto flex max-w-md flex-col items-center gap-2 py-8">
                                                 <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-xl">
                                                     <FileText className="size-5" aria-hidden="true" />

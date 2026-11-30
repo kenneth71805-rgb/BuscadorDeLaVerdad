@@ -1,3 +1,4 @@
+import ArchiveAction from '@/components/archive-action';
 import Flash from '@/components/flash';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -5,7 +6,10 @@ import { formatWhen } from '@/lib/status';
 import { Head, Link } from '@inertiajs/react';
 import { CircleHelp, MessageCircleQuestion } from 'lucide-react';
 
-type Props = { entries: { id: number; question: string; is_active: boolean; sort_order: number }[]; misses: { question: string; at: string }[] };
+type Props = {
+    entries: { id: number; question: string; is_active: boolean; sort_order: number; archived_at: string | null }[];
+    misses: { question: string; at: string }[];
+};
 
 export default function Index({ entries, misses }: Props) {
     return (
@@ -40,11 +44,14 @@ export default function Index({ entries, misses }: Props) {
                         <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                             <span>
                                 <span className="font-medium">{e.question}</span>{' '}
-                                <span className="text-muted-foreground">· {e.is_active ? 'Active' : 'Inactive'}</span>
+                                <span className="text-muted-foreground">· {e.archived_at ? 'Archived' : e.is_active ? 'Active' : 'Inactive'}</span>
                             </span>
-                            <Link href={`/newsroom/faq/${e.id}/edit`} className="underline">
-                                Edit
-                            </Link>
+                            <div className="flex items-center gap-2">
+                                <Link href={`/newsroom/faq/${e.id}/edit`} className="underline">
+                                    Edit
+                                </Link>
+                                <ArchiveAction href={route('newsroom.faq.archive', e.id)} archived={Boolean(e.archived_at)} noun="FAQ entry" />
+                            </div>
                         </li>
                     ))}
                     {entries.length === 0 && <li className="text-muted-foreground py-6 text-center">No FAQ entries yet.</li>}

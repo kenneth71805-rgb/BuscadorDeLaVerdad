@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -73,7 +74,7 @@ class StaffController extends Controller
             $user->forceFill(['name' => $data['name'], 'email' => $data['email']] + $new);
             if (! empty($data['password'])) {
                 $user->password = $data['password'];
-                $user->setRememberToken(\Illuminate\Support\Str::random(60)); // signs out "remember me" logins too
+                $user->setRememberToken(Str::random(60)); // signs out "remember me" logins too
             }
             $user->save();
             $user->categories()->sync($this->categoryIds($data));
@@ -101,6 +102,30 @@ class StaffController extends Controller
         }
 
         return redirect()->route('admin.staff.index')->with('success', "{$user->name} updated.");
+    }
+
+    public function archive(Request $request, User $user)
+    {
+        abort_if($user->role === null, 404);
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $new = ['role' => $user->role, 'is_active' => ! $data['archived']];
+
+        $this->guardSelfAndLastAdmin($request->user(), $user, $new);
+
+        $user->is_active = $new['is_active'];
+        $user->save();
+        AuditLog::record(
+            $data['archived'] ? 'staff.deactivated' : 'staff.reactivated',
+            $user,
+            ['is_active' => $user->is_active],
+            $request->user(),
+        );
+
+        if ($data['archived'] && config('session.driver') === 'database') {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        return back()->with('success', $data['archived'] ? "{$user->name} deactivated." : "{$user->name} reactivated.");
     }
 
     /** Fields that only an Admin may set; never mass-assignable. */

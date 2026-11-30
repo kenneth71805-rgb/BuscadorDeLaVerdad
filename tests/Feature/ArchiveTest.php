@@ -38,7 +38,7 @@ function issuePayload(array $o = []): array
 {
     return array_merge([
         'title' => 'October 2026 Issue', 'issue_date' => '2026-10-01', 'description' => 'The election issue.',
-        'is_public' => true, 'pdf' => UploadedFile::fake()->createWithContent('layout-final-v7.pdf', plainPdf()),
+        'is_public' => true, 'edition' => UploadedFile::fake()->createWithContent('layout-final-v7.pdf', plainPdf()),
     ], $o);
 }
 
@@ -62,7 +62,10 @@ it('shows a published gallery to the public with only its approved photos, in th
     $gallery = Gallery::firstOrFail();
     expect($gallery->slug)->toBe('foundation-day')->and($gallery->published_at)->not->toBeNull();
 
-    $this->get('/galleries')->assertInertia(fn (Assert $p) => $p->has('galleries.data', 1)->where('galleries.data.0.count', 2));
+    $this->get('/galleries')->assertInertia(fn (Assert $p) => $p
+        ->where('meta.title', 'Photo galleries')
+        ->has('galleries.data', 1)
+        ->where('galleries.data.0.count', 2));
     $this->get('/galleries/foundation-day')->assertInertia(fn (Assert $p) => $p
         ->has('photos', 2)->where('photos.0.alt', 'Second')->where('photos.1.alt', 'First'));
 });
@@ -110,29 +113,71 @@ it('serves a public issue as a download only, and keeps private issues private',
         ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
 });
 
-it('refuses fake or dangerous PDFs', function () {
+it('stores and displays an image issue edition separately from its optional cover', function () {
+    $this->actingAs(User::factory()->editor()->create())->post('/newsroom/issues', issuePayload([
+        'edition' => UploadedFile::fake()->image('full-edition.png', 1200, 1600),
+        'is_public' => false,
+    ]))->assertRedirect('/newsroom/issues');
+
+    $issue = Issue::firstOrFail();
+    expect($issue->image_path)->toStartWith('issues/')
+        ->and($issue->image_path)->toEndWith('.jpg')
+        ->and($issue->pdf_path)->toBeNull();
+    Storage::disk('local')->assertExists($issue->image_path);
+
+    $this->get('/issues')->assertInertia(fn (Assert $p) => $p->has('issues.data', 0));
+    $this->get('/issues/october-2026-issue/image')->assertNotFound();
+    auth()->logout();
+    $this->get('/issues/october-2026-issue/download')->assertNotFound();
+    $issue->forceFill(['is_public' => true])->save();
+
+    $this->get('/issues')->assertInertia(fn (Assert $p) => $p
+        ->has('issues.data', 1)
+        ->where('issues.data.0.cover.url', '/issues/october-2026-issue/image'));
+    $this->get('/issues/october-2026-issue')->assertInertia(fn (Assert $p) => $p
+        ->where('issue.edition_type', 'image')
+        ->where('issue.image_url', '/issues/october-2026-issue/image'));
+    $this->get('/issues/october-2026-issue/image')->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+    $download = $this->get('/issues/october-2026-issue/download')->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+    expect($download->headers->get('Content-Disposition'))->toContain('attachment');
+});
+
+it('refuses fake or dangerous PDFs and invalid image editions', function () {
     $editor = User::factory()->editor()->create();
 
-    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['pdf' => UploadedFile::fake()->createWithContent('a.pdf', 'just some text')]))->assertSessionHasErrors('pdf');
-    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['pdf' => UploadedFile::fake()->createWithContent('b.pdf', plainPdf('/Names << /JavaScript 9 0 R >>'))]))->assertSessionHasErrors('pdf');
-    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['pdf' => UploadedFile::fake()->createWithContent('c.pdf', "<?php system('id'); ?>")]))->assertSessionHasErrors('pdf');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('a.pdf', 'just some text')]))->assertSessionHasErrors('edition');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('b.pdf', plainPdf('/Names << /JavaScript 9 0 R >>'))]))->assertSessionHasErrors('edition');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('c.pdf', "<?php system('id'); ?>")]))->assertSessionHasErrors('edition');
+    $this->actingAs($editor)->post('/newsroom/issues', issuePayload(['edition' => UploadedFile::fake()->createWithContent('not-an-image.png', 'not an image')]))->assertSessionHasErrors('edition');
 
     expect(Issue::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
-it('replaces an issue PDF and deletes the old file; keeps it when none is uploaded', function () {
+it('replaces an issue edition with either format and deletes the old file', function () {
     $editor = User::factory()->editor()->create();
     $this->actingAs($editor)->post('/newsroom/issues', issuePayload())->assertRedirect();
     $issue = Issue::firstOrFail();
-    $old = $issue->pdf_path;
+    $oldPdf = $issue->pdf_path;
     $payload = issuePayload(['title' => 'October 2026 Issue (revised)']);
 
-    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", array_merge($payload, ['pdf' => null]))->assertRedirect();
-    expect($issue->fresh()->pdf_path)->toBe($old)->and($issue->fresh()->slug)->toBe('october-2026-issue');
+    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", array_merge($payload, ['edition' => null]))->assertRedirect();
+    expect($issue->fresh()->pdf_path)->toBe($oldPdf)->and($issue->fresh()->slug)->toBe('october-2026-issue');
+
+    $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", array_merge($payload, [
+        'edition' => UploadedFile::fake()->image('replacement.png', 1200, 1600),
+    ]))->assertRedirect();
+    $imagePath = $issue->fresh()->image_path;
+    expect($issue->fresh()->pdf_path)->toBeNull()->and($imagePath)->not->toBeNull();
+    Storage::disk('local')->assertMissing($oldPdf);
+    Storage::disk('local')->assertExists($imagePath);
 
     $this->actingAs($editor)->put("/newsroom/issues/{$issue->id}", $payload)->assertRedirect();
-    expect($issue->fresh()->pdf_path)->not->toBe($old);
-    Storage::disk('local')->assertMissing($old);
+    expect($issue->fresh()->pdf_path)->not->toBeNull()->and($issue->fresh()->image_path)->toBeNull();
+    Storage::disk('local')->assertMissing($imagePath);
     Storage::disk('local')->assertExists($issue->fresh()->pdf_path);
 });
 

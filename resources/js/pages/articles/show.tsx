@@ -46,7 +46,14 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
         router.post(
             route('articles.transition', article.id),
             { to, reason, scheduled_for: scheduledFor },
-            { preserveScroll: true, onSuccess: () => { setReason(''); setScheduledFor(''); }, onFinish: () => setBusy(false) },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setReason('');
+                    setScheduledFor('');
+                },
+                onFinish: () => setBusy(false),
+            },
         );
     };
 
@@ -58,7 +65,9 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
             <Head title={article.title} />
             <div className="grid gap-8 p-4 lg:grid-cols-3">
                 <article className="lg:col-span-2">
-                    {flash?.success && <p className="mb-4 rounded-md border border-green-600/30 bg-green-50 px-3 py-2 text-sm text-green-800">{flash.success}</p>}
+                    {flash?.success && (
+                        <p className="mb-4 rounded-md border border-green-600/30 bg-green-50 px-3 py-2 text-sm text-green-800">{flash.success}</p>
+                    )}
                     <p className="text-muted-foreground text-xs uppercase">
                         {article.category} · {statusLabels[article.status]}
                     </p>
@@ -69,10 +78,17 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                         <figure className="mt-4 max-w-[68ch]">
                             <img src={lead.url} alt={lead.alt} className="w-full rounded" />
                             <figcaption className="text-muted-foreground mt-1 text-xs">
-                                {lead.caption} {lead.credit && `Photo: ${lead.credit}`} · {lead.is_public ? 'Approved for public release' : 'NOT yet approved for public release'}
+                                {lead.caption} {lead.credit && `Photo: ${lead.credit}`} ·{' '}
+                                {lead.is_public ? 'Approved for public release' : 'NOT yet approved for public release'}
                             </figcaption>
                             {lead.can_release && (
-                                <Button type="button" size="sm" className="mt-2" variant={lead.is_public ? 'outline' : 'default'} onClick={() => router.put(route('media.release', lead.id), { public: !lead.is_public }, { preserveScroll: true })}>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="mt-2"
+                                    variant={lead.is_public ? 'outline' : 'default'}
+                                    onClick={() => router.put(route('media.release', lead.id), { public: !lead.is_public }, { preserveScroll: true })}
+                                >
                                     {lead.is_public ? 'Withdraw photo from public' : 'Approve photo for public release'}
                                 </Button>
                             )}
@@ -124,9 +140,15 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                                 {needsReason && (
                                     <div className="grid gap-1">
                                         <label htmlFor="reason" className="text-sm font-medium">
-                                            Comment / reason (required to reject or return)
+                                            Comment / reason (required for rejection, return, or Admin override)
                                         </label>
-                                        <textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={4} className="border-input bg-background rounded-md border p-2 text-sm" />
+                                        <textarea
+                                            id="reason"
+                                            value={reason}
+                                            onChange={(e) => setReason(e.target.value)}
+                                            rows={4}
+                                            className="border-input bg-background rounded-md border p-2 text-sm"
+                                        />
                                     </div>
                                 )}
                                 {needsSchedule && (
@@ -134,13 +156,25 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                                         <label htmlFor="when" className="text-sm font-medium">
                                             Publish at (for “Schedule”)
                                         </label>
-                                        <input id="when" type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} className="border-input bg-background h-9 rounded-md border px-2 text-sm" />
+                                        <input
+                                            id="when"
+                                            type="datetime-local"
+                                            value={scheduledFor}
+                                            onChange={(e) => setScheduledFor(e.target.value)}
+                                            className="border-input bg-background h-9 rounded-md border px-2 text-sm"
+                                        />
                                     </div>
                                 )}
                                 <InputError message={errors.transition ?? errors.to ?? errors.scheduled_for ?? errors.reason} />
                                 <div className="flex flex-wrap gap-2">
                                     {actions.map((a) => (
-                                        <Button key={a.to} type="button" disabled={busy} variant={a.danger ? 'destructive' : 'default'} onClick={() => act(a.to)}>
+                                        <Button
+                                            key={a.to}
+                                            type="button"
+                                            disabled={busy}
+                                            variant={a.danger ? 'destructive' : 'default'}
+                                            onClick={() => act(a.to)}
+                                        >
                                             {a.label}
                                         </Button>
                                     ))}
@@ -175,7 +209,8 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                             {history.map((h) => (
                                 <li key={h.id} className="py-2">
                                     <div>
-                                        <span className="font-medium">{statusLabels[h.to]}</span> <span className="text-muted-foreground">by {h.actor}</span>
+                                        <span className="font-medium">{statusLabels[h.to]}</span>{' '}
+                                        <span className="text-muted-foreground">by {h.actor}</span>
                                     </div>
                                     {h.reason && <p className="mt-1 italic">“{h.reason}”</p>}
                                     <div className="text-muted-foreground text-xs">{formatWhen(h.at)}</div>

@@ -39,6 +39,12 @@ class ArticlePolicy
             && in_array($article->status, [S::Draft, S::RevisionRequested], true);
     }
 
+    public function archive(User $user, Article $article): bool
+    {
+        return $user->hasRole(Role::EditorInChief)
+            || ($user->hasRole(Role::Admin) && $user->can_override);
+    }
+
     /**
      * Who may move an article to a given status. The status graph itself
      * (what is a legal move at all) lives in ArticleStatus.
@@ -47,12 +53,14 @@ class ArticlePolicy
     {
         $from = $article->status;
 
-        if (! $user->is_active || ! $from->canTransitionTo($to)) {
+        $isAdmin = $user->hasRole(Role::Admin);
+
+        if (! $user->is_active || ! $from->canTransitionTo($to, $isAdmin)) {
             return false;
         }
 
-        if ($user->hasRole(Role::Admin)) {
-            return (bool) $user->can_override; // reason + audit enforced by ArticleWorkflow
+        if ($isAdmin) {
+            return true; // reason + audit enforced by ArticleWorkflow
         }
 
         if ($user->hasRole(Role::EditorInChief)) {

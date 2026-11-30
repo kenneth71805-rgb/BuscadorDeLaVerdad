@@ -1,9 +1,10 @@
+import ArchiveAction from '@/components/archive-action';
 import Flash from '@/components/flash';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 
-type Row = { id: number; title: string; issue_date: string; is_public: boolean; has_pdf: boolean };
+type Row = { id: number; title: string; issue_date: string; is_public: boolean; has_edition: boolean; archived_at: string | null };
 
 export default function Index({ issues }: { issues: Row[] }) {
     return (
@@ -28,21 +29,33 @@ export default function Index({ issues }: { issues: Row[] }) {
                                 <span className="font-semibold">{i.title}</span>
                                 <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
                                     <span>{i.issue_date}</span>
+                                    {i.archived_at && (
+                                        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                            Archived
+                                        </span>
+                                    )}
                                     <span
                                         className={`rounded-full px-2.5 py-1 font-semibold ${i.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
                                     >
                                         {i.is_public ? 'Public' : 'Private'}
                                     </span>
-                                    {!i.has_pdf && (
+                                    {!i.has_edition && (
                                         <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                            PDF missing
+                                            Edition missing
                                         </span>
                                     )}
                                 </span>
                             </span>
-                            <Link href={`/newsroom/issues/${i.id}/edit`} className="underline">
-                                Edit
-                            </Link>
+                            <div className="flex items-center gap-2">
+                                <Link href={`/newsroom/issues/${i.id}/edit`} className="underline">
+                                    Edit
+                                </Link>
+                                <ArchiveAction
+                                    href={route('newsroom.issues.archive', i.id)}
+                                    archived={Boolean(i.archived_at)}
+                                    noun={`issue "${i.title}"`}
+                                />
+                            </div>
                         </li>
                     ))}
                     {issues.length === 0 && <li className="text-muted-foreground py-6 text-center">No issues yet.</li>}

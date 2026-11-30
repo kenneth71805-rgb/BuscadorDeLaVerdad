@@ -18,8 +18,12 @@ class AboutController extends Controller
             ->map(fn (StaffProfile $p) => [
                 // Only fields meant for the public. No email, phone or account data exists on this table.
                 'id' => $p->id, 'name' => $p->name, 'position' => $p->position,
-                'category' => $p->category?->name, 'bio' => $p->bio, 'link_url' => $p->link_url,
-                'photo' => $p->photo?->is_public ? ['url' => $p->photo->url('medium'), 'alt' => $p->photo->alt] : null,
+                'section' => $p->category?->name, 'bio' => $p->bio, 'link_url' => $p->link_url,
+                'photo' => $p->photo?->is_public ? [
+                    'url' => $p->photo->url('medium'),
+                    'large_url' => $p->photo->url('large'),
+                    'alt' => $p->photo->alt,
+                ] : null,
                 'archived' => $p->archived_at !== null,
             ]);
 

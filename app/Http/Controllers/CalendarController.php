@@ -22,21 +22,21 @@ class CalendarController extends Controller
         $end = $month->copy()->endOfMonth();
         $items = collect();
 
-        CalendarEvent::with('category:id,name')->whereBetween('starts_at', [$start, $end])->get()->each(fn (CalendarEvent $e) => $items->push([
+        CalendarEvent::with('category:id,name')->whereNull('archived_at')->whereBetween('starts_at', [$start, $end])->get()->each(fn (CalendarEvent $e) => $items->push([
             'at' => $e->starts_at, 'type' => 'event', 'title' => $e->title,
             'detail' => trim(($e->location ? $e->location.' · ' : '').($e->category?->name ?? '').($e->is_public ? ' · public' : ''), ' ·'),
             'url' => $user->hasRole(Role::Admin, Role::EditorInChief) ? route('newsroom.events.edit', $e, false) : null,
         ]));
 
         Assignment::query()->visibleTo($user)->with(['category:id,name', 'assignee:id,name'])
-            ->where('status', '!=', 'cancelled')->whereBetween('due_at', [$start, $end])->get()->each(fn (Assignment $a) => $items->push([
+            ->whereNull('archived_at')->where('status', '!=', 'cancelled')->whereBetween('due_at', [$start, $end])->get()->each(fn (Assignment $a) => $items->push([
                 'at' => $a->due_at, 'type' => 'deadline', 'title' => $a->title,
                 'detail' => "{$a->category->name} · {$a->assignee->name} · ".Assignment::STATUSES[$a->status].($a->isOverdue() ? ' · OVERDUE' : ''),
                 'url' => route('assignments.edit', $a, false),
             ]));
 
         Article::query()->visibleTo($user)->with('category:id,name')->where('status', 'scheduled')
-            ->whereBetween('scheduled_for', [$start, $end])->get()->each(fn (Article $a) => $items->push([
+            ->whereNull('archived_at')->whereBetween('scheduled_for', [$start, $end])->get()->each(fn (Article $a) => $items->push([
                 'at' => $a->scheduled_for, 'type' => 'publication', 'title' => $a->title,
                 'detail' => $a->category->name.' · scheduled to publish', 'url' => route('articles.show', $a, false),
             ]));

@@ -1,5 +1,7 @@
 import PublicLayout, { Card, NavCategory, formatDate } from '@/components/public-layout';
+import { PublicEmptyState, PublicPageIntro } from '@/components/public-page-chrome';
 import { Head, Link } from '@inertiajs/react';
+import { ArrowUpRight, Newspaper } from 'lucide-react';
 
 type Props = {
     nav: NavCategory[];
@@ -13,26 +15,53 @@ export default function Category({ nav, category, articles }: Props) {
     return (
         <PublicLayout nav={nav}>
             <Head title={category.name} />
-            <h1 className="font-display text-forest border-ink border-b-2 pb-2 text-4xl font-semibold">{category.name}</h1>
-            {category.description && <p className="text-ink-soft mt-2">{category.description}</p>}
+            <PublicPageIntro
+                eyebrow="Explore our newsroom"
+                title={category.name}
+                description={category.description || `Read the latest reporting, ideas, and stories from our ${category.name} section.`}
+                icon={Newspaper}
+            />
 
             {articles.data.length === 0 ? (
-                <p className="text-ink-soft mt-8">No stories have been published in this section yet.</p>
+                <PublicEmptyState
+                    icon={Newspaper}
+                    title="New stories are on the way"
+                    description={`There are no published stories in ${category.name} yet. Check back soon for updates from this section.`}
+                />
             ) : (
-                <ul className="divide-paper-edge mt-4 divide-y">
+                <ul className="mt-8 grid gap-5 md:grid-cols-2">
                     {articles.data.map((s) => (
-                        <li key={s.url} className="flex gap-4 py-5">
-                            {s.image && <img src={s.image.url} alt={s.image.alt} loading="lazy" className="hidden aspect-[4/3] w-40 shrink-0 object-cover sm:block" />}
-                            <div>
-                            <h2 className="font-display text-2xl leading-snug">
-                                <Link href={s.url} className="hover:text-forest">
-                                    {s.title}
+                        <li
+                            key={s.url}
+                            className="group border-paper-edge hover:border-forest/25 overflow-hidden rounded-2xl border bg-white/80 shadow-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                        >
+                            {s.image && (
+                                <div className="bg-paper-edge block aspect-[16/9] overflow-hidden">
+                                    <img
+                                        src={s.image.url}
+                                        alt=""
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+                                    />
+                                </div>
+                            )}
+                            <div className="p-5 sm:p-6">
+                                <p className="text-brass-text font-sans text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
+                                    {s.author} <span aria-hidden="true">·</span> {formatDate(s.published_at)}
+                                </p>
+                                <h2 className="font-display text-ink mt-2 text-2xl leading-snug font-semibold">
+                                    <Link
+                                        href={s.url}
+                                        className="decoration-forest/30 hover:text-forest underline-offset-4 transition-colors hover:underline"
+                                    >
+                                        {s.title}
+                                    </Link>
+                                </h2>
+                                <p className="text-ink-soft mt-3 line-clamp-3 text-sm leading-6">{s.excerpt}</p>
+                                <Link href={s.url} className="text-forest mt-5 inline-flex items-center gap-1.5 font-sans text-xs font-semibold">
+                                    Read story
+                                    <ArrowUpRight aria-hidden="true" className="size-3.5" />
                                 </Link>
-                            </h2>
-                            <p className="text-ink-soft mt-1">{s.excerpt}</p>
-                            <p className="text-ink-soft mt-1 text-xs">
-                                By {s.author} · {formatDate(s.published_at)}
-                            </p>
                             </div>
                         </li>
                     ))}

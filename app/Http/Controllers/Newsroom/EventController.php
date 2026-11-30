@@ -7,8 +7,13 @@ use App\Http\Requests\EventRequest;
 use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\Category;
-use Illuminate\Support\Carbon;
+use App\Services\PublicHolidayImporter;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use UnexpectedValueException;
 
 class EventController extends Controller
 {
@@ -17,8 +22,34 @@ class EventController extends Controller
         return Inertia::render('newsroom/events/index', [
             'events' => CalendarEvent::latest('starts_at')->limit(100)->get()->map(fn (CalendarEvent $e) => [
                 'id' => $e->id, 'title' => $e->title, 'starts_at' => $e->starts_at->toIso8601String(), 'location' => $e->location, 'is_public' => $e->is_public,
+                'archived_at' => $e->archived_at?->toIso8601String(),
             ]),
         ]);
+    }
+
+    public function importHolidays(Request $request, PublicHolidayImporter $importer): RedirectResponse
+    {
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'between:2000,'.(now()->year + 5)],
+        ]);
+
+        try {
+            $result = $importer->import((int) $data['year'], $request->user());
+        } catch (ConnectionException|RequestException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'holiday_import' => 'National holiday dates could not be loaded. Please try again.',
+            ]);
+        } catch (UnexpectedValueException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'holiday_import' => 'The holiday provider returned invalid data. No events were imported.',
+            ]);
+        }
+
+        return back()->with('success', "{$result['created']} holiday events imported; {$result['skipped']} already existed.");
     }
 
     public function create()
@@ -56,6 +87,21 @@ class EventController extends Controller
         AuditLog::record('event.updated', $event, ['public' => $event->is_public], $request->user());
 
         return redirect()->route('newsroom.events.index')->with('success', 'Event saved.');
+    }
+
+    public function archive(Request $request, CalendarEvent $event)
+    {
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $event->archived_at = $data['archived'] ? ($event->archived_at ?? now()) : null;
+        $event->save();
+        AuditLog::record(
+            $data['archived'] ? 'event.archived' : 'event.restored',
+            $event,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
+
+        return back()->with('success', $data['archived'] ? 'Event archived.' : 'Event restored.');
     }
 
     private function categories(): array

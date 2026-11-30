@@ -60,7 +60,7 @@ export default function Reports(p: Props) {
                         />
                     </label>
                     <label className="grid min-w-40 gap-1">
-                        Category
+                        Section
                         <select
                             value={f.category}
                             onChange={(e) => setF({ ...f, category: e.target.value })}
@@ -145,7 +145,7 @@ export default function Reports(p: Props) {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b text-xs uppercase">
                                 <tr>
-                                    <th className="py-2 pr-4">Category</th>
+                                    <th className="py-2 pr-4">Section</th>
                                     <th className="py-2 pr-4">Started</th>
                                     <th className="py-2 pr-4">Published</th>
                                     <th className="py-2 pr-4">Pending</th>

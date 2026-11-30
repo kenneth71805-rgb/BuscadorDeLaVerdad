@@ -25,6 +25,11 @@ class Category extends Model
         return $this->hasMany(Article::class);
     }
 
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(Assignment::class);
+    }
+
     public function heads(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('can_review')->withTimestamps();

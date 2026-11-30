@@ -16,6 +16,13 @@ createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
+        if (typeof window !== 'undefined' && !window.history.state?.page) {
+            const currentState = window.history.state;
+            const state = currentState && typeof currentState === 'object' ? currentState : {};
+
+            window.history.replaceState({ ...state, page: props.initialPage }, '', window.location.href);
+        }
+
         const root = createRoot(el);
 
         root.render(<App {...props} />);

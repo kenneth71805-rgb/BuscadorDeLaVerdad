@@ -99,7 +99,7 @@ export default function Dashboard({ corrections, deadlines, byStatus, queue, byC
                 )}
 
                 <section className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-6">
-                    <h2 className="font-display mb-3 text-xl font-semibold">Pending by category</h2>
+                    <h2 className="font-display mb-3 text-xl font-semibold">Pending by section</h2>
                     <ul className="divide-y text-sm">
                         {byCategory.map((c) => (
                             <li key={c.id} className="flex justify-between py-2">

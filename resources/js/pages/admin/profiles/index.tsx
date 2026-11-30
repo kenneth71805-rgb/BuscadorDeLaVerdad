@@ -1,3 +1,4 @@
+import ArchiveAction from '@/components/archive-action';
 import Flash from '@/components/flash';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -14,7 +15,7 @@ export default function Index({ profiles }: { profiles: Row[] }) {
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">People & bylines</p>
                         <h1 className="mt-1">Editorial board</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">Manage public staff profiles, positions, and category assignments.</p>
+                        <p className="text-muted-foreground mt-2 text-sm">Manage public staff profiles, positions, and section assignments.</p>
                     </div>
                     <Button asChild>
                         <Link href="/admin/profiles/create">New profile</Link>
@@ -28,7 +29,7 @@ export default function Index({ profiles }: { profiles: Row[] }) {
                                 <th className="py-2 pr-4">Order</th>
                                 <th className="py-2 pr-4">Name</th>
                                 <th className="py-2 pr-4">Position</th>
-                                <th className="py-2 pr-4">Category</th>
+                                <th className="py-2 pr-4">Section</th>
                                 <th className="py-2 pr-4">Public page</th>
                                 <th className="py-2" />
                             </tr>
@@ -48,9 +49,16 @@ export default function Index({ profiles }: { profiles: Row[] }) {
                                         </span>
                                     </td>
                                     <td className="py-2 text-right">
-                                        <Link href={`/admin/profiles/${p.id}/edit`} className="underline">
-                                            Edit
-                                        </Link>
+                                        <div className="flex items-center justify-end gap-2">
+                                            <Link href={`/admin/profiles/${p.id}/edit`} className="underline">
+                                                Edit
+                                            </Link>
+                                            <ArchiveAction
+                                                href={route('admin.profiles.archive', p.id)}
+                                                archived={p.archived}
+                                                noun={`profile for ${p.name}`}
+                                            />
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

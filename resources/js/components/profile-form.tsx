@@ -5,9 +5,32 @@ import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export type ProfileData = { id: number; name: string; position: string; category_id: number | null; bio: string | null; link_url: string | null; sort_order: number; is_public: boolean; archived: boolean; photo_url?: string | null };
+export type ProfileData = {
+    id: number;
+    name: string;
+    position: string;
+    category_id: number | null;
+    bio: string | null;
+    link_url: string | null;
+    sort_order: number;
+    is_public: boolean;
+    archived: boolean;
+    photo_url?: string | null;
+};
 
-type FormData = { name: string; position: string; category_id: number | ''; bio: string; link_url: string; sort_order: number; is_public: boolean; archived: boolean; photo: File | null; remove_photo: boolean; _method: string };
+type FormData = {
+    name: string;
+    position: string;
+    category_id: number | '';
+    bio: string;
+    link_url: string;
+    sort_order: number;
+    is_public: boolean;
+    archived: boolean;
+    photo: File | null;
+    remove_photo: boolean;
+    _method: string;
+};
 
 export default function ProfileForm({ profile, categories }: { profile?: ProfileData; categories: { id: number; name: string }[] }) {
     const { data, setData, post, processing, errors } = useForm<FormData>({
@@ -40,12 +63,24 @@ export default function ProfileForm({ profile, categories }: { profile?: Profile
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="position">Position</Label>
-                <Input id="position" value={data.position} onChange={(e) => setData('position', e.target.value)} required maxLength={120} placeholder="e.g. Head, Sports" />
+                <Input
+                    id="position"
+                    value={data.position}
+                    onChange={(e) => setData('position', e.target.value)}
+                    required
+                    maxLength={120}
+                    placeholder="e.g. Head"
+                />
                 <InputError message={errors.position} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="category_id">Category (optional)</Label>
-                <select id="category_id" value={data.category_id} onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))} className="border-input bg-background h-10 rounded-md border px-3 text-sm">
+                <Label htmlFor="category_id">Section (optional)</Label>
+                <select
+                    id="category_id"
+                    value={data.category_id}
+                    onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
+                    className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                >
                     <option value="">None</option>
                     {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -53,11 +88,22 @@ export default function ProfileForm({ profile, categories }: { profile?: Profile
                         </option>
                     ))}
                 </select>
+                <p className="text-muted-foreground text-xs">
+                    Shown on the public About page. A position named “Head” appears as “Head of [section].”
+                </p>
                 <InputError message={errors.category_id} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="bio">Short biography (public)</Label>
-                <textarea id="bio" value={data.bio} onChange={(e) => setData('bio', e.target.value)} rows={4} maxLength={2000} className="border-input bg-background rounded-md border p-2 text-sm" />
+                <Label htmlFor="bio">Profile information (public)</Label>
+                <textarea
+                    id="bio"
+                    value={data.bio}
+                    onChange={(e) => setData('bio', e.target.value)}
+                    rows={4}
+                    maxLength={2000}
+                    className="border-input bg-background rounded-md border p-2 text-sm"
+                />
+                <p className="text-muted-foreground text-xs">Visitors see this when they expand the profile card on the About page.</p>
                 <InputError message={errors.bio} />
             </div>
             <div className="grid gap-2">
@@ -67,23 +113,39 @@ export default function ProfileForm({ profile, categories }: { profile?: Profile
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="sort_order">Display order (lower comes first)</Label>
-                <Input id="sort_order" type="number" min={0} max={999} value={data.sort_order} onChange={(e) => setData('sort_order', Number(e.target.value))} />
+                <Input
+                    id="sort_order"
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={data.sort_order}
+                    onChange={(e) => setData('sort_order', Number(e.target.value))}
+                />
                 <InputError message={errors.sort_order} />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="photo">Portrait photo (optional; JPEG, PNG or WebP)</Label>
                 {profile?.photo_url && <img src={profile.photo_url} alt="Current portrait" className="size-24 rounded-full object-cover" />}
-                <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setData('photo', e.target.files?.[0] ?? null)} />
+                <input
+                    id="photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => setData('photo', e.target.files?.[0] ?? null)}
+                />
                 {profile?.photo_url && (
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={data.remove_photo} onChange={(e) => setData('remove_photo', e.target.checked)} />
                         Remove the current photo
                     </label>
                 )}
-                <p className="text-muted-foreground text-xs">Only upload a portrait with the person&apos;s consent. It is shown publicly once the profile is approved.</p>
+                <p className="text-muted-foreground text-xs">
+                    Only upload a portrait with the person&apos;s consent. It is shown publicly once the profile is approved.
+                </p>
                 <InputError message={errors.photo} />
             </div>
-            <p className="text-muted-foreground text-xs">Profiles hold only what you type here. Do not enter private emails or phone numbers: this text is shown to the public.</p>
+            <p className="text-muted-foreground text-xs">
+                Profiles hold only what you type here. Do not enter private emails or phone numbers: this text is shown to the public.
+            </p>
             <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={data.is_public} onChange={(e) => setData('is_public', e.target.checked)} />
                 Approved for the public About page

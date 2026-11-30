@@ -3,14 +3,15 @@
 namespace App\Models;
 
 use App\Enums\ArticleStatus;
-use Database\Factories\ArticleFactory;
 use App\Enums\Role;
+use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Article extends Model
 {
@@ -28,6 +29,7 @@ class Article extends Model
             'published_at' => 'datetime',
             'scheduled_for' => 'datetime',
             'corrected_at' => 'datetime',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -66,6 +68,7 @@ class Article extends Model
             ->where('status', ArticleStatus::Published->value)
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
+            ->whereNull('articles.archived_at')
             ->whereHas('category', fn (Builder $q) => $q->where('is_active', true));
     }
 
@@ -90,6 +93,6 @@ class Article extends Model
 
     public function excerpt(int $limit = 180): string
     {
-        return \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', $this->body)), $limit);
+        return Str::limit(trim(preg_replace('/\s+/', ' ', $this->body)), $limit);
     }
 }

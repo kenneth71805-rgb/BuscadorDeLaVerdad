@@ -11,7 +11,7 @@ class RunBackup extends Command
 {
     protected $signature = 'backup:run';
 
-    protected $description = 'Back up the database and all uploaded photos and PDFs into one archive, and remove old archives.';
+    protected $description = 'Back up the database, uploaded photos, and publication editions into one archive, and remove old archives.';
 
     public function handle(): int
     {

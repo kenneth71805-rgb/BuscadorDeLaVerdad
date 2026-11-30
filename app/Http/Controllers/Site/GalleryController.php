@@ -24,7 +24,10 @@ class GalleryController extends Controller
             ]);
 
         return Inertia::render('site/galleries', [
-            'meta' => Seo::page('Photojournalism', 'Photo galleries from Los Sueños.', Seo::paged('/galleries')),'nav' => PublicData::nav(), 'galleries' => $galleries]);
+            'meta' => Seo::page('Photo galleries', 'Browse published photo collections from Los Sueños.', Seo::paged('/galleries')),
+            'nav' => PublicData::nav(),
+            'galleries' => $galleries,
+        ]);
     }
 
     public function show(string $slug)

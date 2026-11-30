@@ -15,7 +15,7 @@ class Assignment extends Model
 
     protected function casts(): array
     {
-        return ['due_at' => 'datetime', 'reminded_at' => 'datetime', 'overdue_notified_at' => 'datetime'];
+        return ['due_at' => 'datetime', 'reminded_at' => 'datetime', 'overdue_notified_at' => 'datetime', 'archived_at' => 'datetime'];
     }
 
     public function category(): BelongsTo
@@ -40,7 +40,7 @@ class Assignment extends Model
 
     public function isOverdue(): bool
     {
-        return $this->isOpen() && $this->due_at->isPast();
+        return $this->archived_at === null && $this->isOpen() && $this->due_at->isPast();
     }
 
     /** Admin/EIC see all; a Head sees their categories' assignments and anything assigned to or created by them. */

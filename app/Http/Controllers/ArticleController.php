@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ArticleStatus as S;
 use App\Enums\Role;
+use App\Exceptions\InvalidImage;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ArticleRequest;
 use App\Models\Article;
@@ -12,6 +13,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Media;
 use App\Services\ArticleWorkflow;
+use App\Services\MediaStore;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -19,7 +21,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Throwable;
 
 class ArticleController extends Controller
 {
@@ -42,6 +46,10 @@ class ArticleController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        if ($user->hasRole(Role::CategoryHead)) {
+            $user->loadMissing('categories:id');
+        }
+
         $status = $request->query('status');
         $q = trim((string) $request->query('q', ''));
 
@@ -55,6 +63,9 @@ class ArticleController extends Controller
                 'category' => $a->category->name,
                 'author' => $a->author->name,
                 'status' => $a->status->value,
+                'archived_at' => $a->archived_at?->toIso8601String(),
+                'can_edit' => $user->can('update', $a),
+                'can_archive' => $user->can('archive', $a),
                 'updated_at' => $a->updated_at?->toIso8601String(),
             ]);
 
@@ -68,28 +79,39 @@ class ArticleController extends Controller
     {
         $this->authorize('create', Article::class);
 
-        return Inertia::render('articles/create', ['categories' => $this->writableCategories($request), 'media' => $this->pickableMedia($request)]);
+        return Inertia::render('articles/create', ['categories' => $this->writableCategories($request)]);
     }
 
-    public function store(ArticleRequest $request)
+    public function store(ArticleRequest $request, MediaStore $store)
     {
         $this->authorize('create', Article::class);
+        $leadPhoto = null;
 
-        $article = DB::transaction(function () use ($request) {
-            $article = new Article($request->safe()->only(['category_id', 'title', 'subtitle', 'body', 'lead_media_id']));
-            $article->author_id = $request->user()->id;
-            $article->slug = $this->uniqueSlug($article->title);
-            $article->status = S::Draft;
-            $article->save();
+        try {
+            $article = DB::transaction(function () use ($request, $store, &$leadPhoto) {
+                $article = new Article($request->safe()->only(['category_id', 'title', 'subtitle', 'body']));
+                $article->author_id = $request->user()->id;
+                $article->slug = $this->uniqueSlug($article->title);
+                $article->status = S::Draft;
+                $article->save();
 
-            ArticleStatusHistory::create([
-                'article_id' => $article->id, 'from_status' => null, 'to_status' => S::Draft->value,
-                'actor_id' => $request->user()->id,
-            ]);
-            AuditLog::record('article.created', $article, [], $request->user());
+                $this->applyLeadPhoto($request, $article, $store, $leadPhoto);
 
-            return $article;
-        });
+                ArticleStatusHistory::create([
+                    'article_id' => $article->id, 'from_status' => null, 'to_status' => S::Draft->value,
+                    'actor_id' => $request->user()->id,
+                ]);
+                AuditLog::record('article.created', $article, [], $request->user());
+
+                return $article;
+            });
+        } catch (Throwable $exception) {
+            if ($leadPhoto) {
+                $store->delete($leadPhoto);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('articles.show', $article)->with('success', 'Draft saved.');
     }
@@ -140,24 +162,54 @@ class ArticleController extends Controller
     public function edit(Request $request, Article $article)
     {
         $this->authorize('update', $article);
+        $article->loadMissing('leadMedia');
 
         return Inertia::render('articles/edit', [
-            'article' => $article->only(['id', 'title', 'subtitle', 'body', 'category_id', 'lead_media_id']),
+            'article' => $article->only(['id', 'title', 'subtitle', 'body', 'category_id']),
             'categories' => $this->writableCategories($request),
-            'media' => $this->pickableMedia($request),
+            'leadPhoto' => $article->leadMedia && Gate::forUser($request->user())->allows('view', $article->leadMedia)
+                ? ['url' => $article->leadMedia->url('medium'), 'alt' => $article->leadMedia->alt]
+                : null,
+            'hasLeadPhoto' => $article->lead_media_id !== null,
         ]);
     }
 
-    public function update(ArticleRequest $request, Article $article)
+    public function update(ArticleRequest $request, Article $article, MediaStore $store)
     {
         $this->authorize('update', $article); // slug and status are never touched here
+        $leadPhoto = null;
 
-        DB::transaction(function () use ($request, $article) {
-            $article->update($request->safe()->only(['category_id', 'title', 'subtitle', 'body', 'lead_media_id']));
-            AuditLog::record('article.updated', $article, [], $request->user());
-        });
+        try {
+            DB::transaction(function () use ($request, $article, $store, &$leadPhoto) {
+                $article->update($request->safe()->only(['category_id', 'title', 'subtitle', 'body']));
+                $this->applyLeadPhoto($request, $article, $store, $leadPhoto);
+                AuditLog::record('article.updated', $article, [], $request->user());
+            });
+        } catch (Throwable $exception) {
+            if ($leadPhoto) {
+                $store->delete($leadPhoto);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('articles.show', $article)->with('success', 'Changes saved.');
+    }
+
+    public function archive(Request $request, Article $article)
+    {
+        $this->authorize('archive', $article);
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $article->archived_at = $data['archived'] ? ($article->archived_at ?? now()) : null;
+        $article->save();
+        AuditLog::record(
+            $data['archived'] ? 'article.archived' : 'article.restored',
+            $article,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
+
+        return back()->with('success', $data['archived'] ? 'Article archived.' : 'Article restored.');
     }
 
     public function transition(Request $request, Article $article, ArticleWorkflow $workflow)
@@ -191,7 +243,7 @@ class ArticleController extends Controller
         $user = $request->user();
         $override = $user->hasRole(Role::Admin);
 
-        return collect($article->status->allowedNext())
+        return collect($article->status->allowedNext($override))
             ->filter(fn (S $to) => Gate::forUser($user)->allows('transition', [$article, $to]))
             ->map(fn (S $to) => [
                 'to' => $to->value,
@@ -202,15 +254,30 @@ class ArticleController extends Controller
             ])->values()->all();
     }
 
-    /** Photos the writer may attach: their own uploads (Admin and Editor-in-Chief may use any). */
-    private function pickableMedia(Request $request): array
+    private function applyLeadPhoto(ArticleRequest $request, Article $article, MediaStore $store, ?Media &$leadPhoto): void
     {
-        $user = $request->user();
+        if ($request->hasFile('lead_photo')) {
+            try {
+                $leadPhoto = $store->store(
+                    $request->file('lead_photo'),
+                    $request->user(),
+                    $request->validated('lead_photo_alt'),
+                );
+            } catch (InvalidImage $exception) {
+                throw ValidationException::withMessages(['lead_photo' => $exception->getMessage()]);
+            }
 
-        return Media::query()
-            ->when(! $user->hasRole(Role::Admin, Role::EditorInChief), fn ($q) => $q->where('uploader_id', $user->id))
-            ->latest('id')->limit(60)->get()
-            ->map(fn (Media $m) => ['id' => $m->id, 'url' => $m->url('thumb'), 'alt' => $m->alt, 'is_public' => $m->is_public])->all();
+            $article->lead_media_id = $leadPhoto->id;
+            $article->save();
+            AuditLog::record('media.uploaded', $leadPhoto, ['source' => 'article_lead'], $request->user());
+
+            return;
+        }
+
+        if ($request->boolean('remove_lead_photo')) {
+            $article->lead_media_id = null;
+            $article->save();
+        }
     }
 
     private function writableCategories(Request $request): array

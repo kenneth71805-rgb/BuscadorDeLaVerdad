@@ -135,17 +135,83 @@ it('refuses to delete a photo that is in use, and removes files when it is not',
 
 // ---------- lead photos on articles ----------
 
-it('lets a head attach only their own photos to an article', function () {
+it('lets an article author upload a private lead photo directly with the article', function () {
     $cat = Category::factory()->create();
     $head = mediaHead($cat);
-    $mine = photoFor($head);
-    $theirs = photoFor(User::factory()->head()->create());
-    $payload = ['title' => 'Fair opens', 'body' => 'The fair opened on Monday with a parade.', 'category_id' => $cat->id];
+    $payload = [
+        'title' => 'Fair opens',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+        'lead_photo' => UploadedFile::fake()->image('fair.jpg', 1200, 800),
+        'lead_photo_alt' => 'Students watching the opening parade',
+    ];
 
-    $this->actingAs($head)->post('/articles', $payload + ['lead_media_id' => $theirs->id])->assertSessionHasErrors('lead_media_id');
-    $this->actingAs($head)->post('/articles', $payload + ['lead_media_id' => $mine->id])->assertRedirect();
+    $this->actingAs($head)->post('/articles', $payload)->assertRedirect();
 
-    expect(Article::firstOrFail()->lead_media_id)->toBe($mine->id);
+    $article = Article::firstOrFail();
+    $photo = $article->leadMedia;
+    expect($photo)->not->toBeNull()
+        ->and($photo->uploader_id)->toBe($head->id)
+        ->and($photo->alt)->toBe('Students watching the opening parade')
+        ->and($photo->is_public)->toBeFalse()
+        ->and(AuditLog::where('action', 'media.uploaded')->exists())->toBeTrue();
+    Storage::disk('local')->assertExists($photo->filePath('medium'));
+});
+
+it('rejects invalid direct lead photo uploads without creating an article or media record', function () {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+
+    $this->actingAs($head)->post('/articles', [
+        'title' => 'Fair opens',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+        'lead_photo' => UploadedFile::fake()->createWithContent('fake.jpg', '<?php echo "not an image";'),
+        'lead_photo_alt' => 'A photo of the fair',
+    ])->assertSessionHasErrors('lead_photo');
+
+    expect(Article::count())->toBe(0)->and(Media::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('requires accessible alt text when a direct lead photo is uploaded', function () {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+
+    $this->actingAs($head)->post('/articles', [
+        'title' => 'Fair opens',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+        'lead_photo' => UploadedFile::fake()->image('fair.jpg', 1200, 800),
+    ])->assertSessionHasErrors('lead_photo_alt');
+
+    expect(Article::count())->toBe(0)->and(Media::count())->toBe(0);
+});
+
+it('preserves an existing lead photo until it is replaced or explicitly removed', function () {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+    $oldPhoto = photoFor($head);
+    $article = Article::factory()->for($cat)->for($head, 'author')->create(['lead_media_id' => $oldPhoto->id]);
+    $payload = [
+        'title' => 'Updated fair coverage',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+    ];
+
+    $this->actingAs($head)->put("/articles/{$article->id}", $payload)->assertRedirect();
+    expect($article->fresh()->lead_media_id)->toBe($oldPhoto->id);
+
+    $this->actingAs($head)->put("/articles/{$article->id}", $payload + [
+        'lead_photo' => UploadedFile::fake()->image('replacement.jpg', 1200, 800),
+        'lead_photo_alt' => 'Marchers at the campus fair',
+    ])->assertRedirect();
+    $replacement = $article->fresh()->leadMedia;
+    expect($replacement->id)->not->toBe($oldPhoto->id)
+        ->and($replacement->is_public)->toBeFalse()
+        ->and(Media::whereKey($oldPhoto->id)->exists())->toBeTrue();
+
+    $this->actingAs($head)->put("/articles/{$article->id}", $payload + ['remove_lead_photo' => true])->assertRedirect();
+    expect($article->fresh()->lead_media_id)->toBeNull();
 });
 
 it('blocks publishing until the lead photo is approved, then shows it publicly, and hides it if withdrawn', function () {
@@ -180,7 +246,9 @@ it('lets an admin add, replace and remove a profile portrait', function () {
     $first = $profile->photo;
     expect($first->is_public)->toBeTrue();
 
-    $this->get('/about')->assertInertia(fn (Assert $p) => $p->where('current.0.photo.url', $first->url('medium')));
+    $this->get('/about')->assertInertia(fn (Assert $p) => $p
+        ->where('current.0.photo.url', $first->url('medium'))
+        ->where('current.0.photo.large_url', $first->url('large')));
 
     $this->actingAs($admin)->put("/admin/profiles/{$profile->id}", $base + ['photo' => UploadedFile::fake()->image('b.png', 500, 500)])->assertRedirect();
     $second = $profile->fresh()->photo;

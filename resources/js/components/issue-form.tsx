@@ -6,9 +6,25 @@ import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export type IssueData = { id: number; title: string; issue_date: string; description: string | null; cover_media_id: number | null; is_public: boolean; has_pdf: boolean };
+export type IssueData = {
+    id: number;
+    title: string;
+    issue_date: string;
+    description: string | null;
+    cover_media_id: number | null;
+    is_public: boolean;
+    has_edition: boolean;
+};
 
-type FormData = { title: string; issue_date: string; description: string; cover_media_id: number | null; is_public: boolean; pdf: File | null; _method: string };
+type FormData = {
+    title: string;
+    issue_date: string;
+    description: string;
+    cover_media_id: number | null;
+    is_public: boolean;
+    edition: File | null;
+    _method: string;
+};
 
 export default function IssueForm({ issue, media }: { issue?: IssueData; media: PickerMedia[] }) {
     const { data, setData, post, processing, errors } = useForm<FormData>({
@@ -17,7 +33,7 @@ export default function IssueForm({ issue, media }: { issue?: IssueData; media: 
         description: issue?.description ?? '',
         cover_media_id: issue?.cover_media_id ?? null,
         is_public: issue?.is_public ?? false,
-        pdf: null,
+        edition: null,
         _method: issue ? 'put' : 'post',
     });
 
@@ -42,18 +58,42 @@ export default function IssueForm({ issue, media }: { issue?: IssueData; media: 
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="description">Description</Label>
-                <textarea id="description" value={data.description} onChange={(e) => setData('description', e.target.value)} rows={3} maxLength={2000} className="border-input bg-background rounded-md border p-2 text-sm" />
+                <textarea
+                    id="description"
+                    value={data.description}
+                    onChange={(e) => setData('description', e.target.value)}
+                    rows={3}
+                    maxLength={2000}
+                    className="border-input bg-background rounded-md border p-2 text-sm"
+                />
                 <InputError message={errors.description} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="pdf">PDF edition (up to 40 MB){issue?.has_pdf ? ' — leave empty to keep the current file' : ''}</Label>
-                <input id="pdf" type="file" accept="application/pdf" onChange={(e) => setData('pdf', e.target.files?.[0] ?? null)} required={!issue} />
-                <p className="text-muted-foreground text-xs">PDFs containing scripts or embedded files are refused. Export a plain PDF from your layout software.</p>
-                <InputError message={errors.pdf} />
+                <Label htmlFor="edition">
+                    PDF or image edition (PDF up to 40 MB; JPG, PNG, or WebP up to 8 MB)
+                    {issue?.has_edition ? ' — leave empty to keep the current file' : ''}
+                </Label>
+                <input
+                    id="edition"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
+                    onChange={(e) => setData('edition', e.target.files?.[0] ?? null)}
+                    required={!issue}
+                />
+                <p className="text-muted-foreground text-xs">
+                    PDFs containing scripts or embedded files are refused. Image editions are cleaned and resized for safe display. The optional cover
+                    image below remains separate.
+                </p>
+                <InputError message={errors.edition} />
             </div>
             <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">Cover image (optional; must be approved for public release to show)</legend>
-                <MediaPicker single media={media} selected={data.cover_media_id ? [data.cover_media_id] : []} onChange={(ids) => setData('cover_media_id', ids[0] ?? null)} />
+                <MediaPicker
+                    single
+                    media={media}
+                    selected={data.cover_media_id ? [data.cover_media_id] : []}
+                    onChange={(ids) => setData('cover_media_id', ids[0] ?? null)}
+                />
                 <InputError message={errors.cover_media_id} />
             </fieldset>
             <label className="flex items-center gap-2 text-sm">

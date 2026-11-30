@@ -1,3 +1,4 @@
+import ArchiveAction from '@/components/archive-action';
 import Flash from '@/components/flash';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -13,6 +14,8 @@ type Row = {
     due_at: string;
     status: string;
     overdue: boolean;
+    archived_at: string | null;
+    can_archive: boolean;
     can_edit: boolean;
     mine: boolean;
 };
@@ -82,10 +85,11 @@ export default function Index({ items, filters, statuses }: Props) {
                             <thead className="border-b text-xs uppercase">
                                 <tr>
                                     <th className="py-2 pr-4">Assignment</th>
-                                    <th className="py-2 pr-4">Category</th>
+                                    <th className="py-2 pr-4">Section</th>
                                     <th className="py-2 pr-4">Assigned to</th>
                                     <th className="py-2 pr-4">Deadline</th>
-                                    <th className="py-2">Status</th>
+                                    <th className="py-2 pr-4">Status</th>
+                                    <th className="py-2 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -114,17 +118,28 @@ export default function Index({ items, filters, statuses }: Props) {
                                                 {a.overdue ? ' · overdue' : ''}
                                             </span>
                                         </td>
-                                        <td className="py-2">
-                                            <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+                                        <td className="py-2 pr-4">
+                                            <span
+                                                className={`${a.archived_at ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-muted text-muted-foreground'} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold`}
+                                            >
                                                 {a.status === 'completed' && <CircleCheck className="size-3.5" aria-hidden="true" />}
-                                                {statuses[a.status] ?? a.status}
+                                                {a.archived_at ? 'Archived' : (statuses[a.status] ?? a.status)}
                                             </span>
+                                        </td>
+                                        <td className="py-2 text-right">
+                                            {a.can_archive && (
+                                                <ArchiveAction
+                                                    href={route('assignments.archive', a.id)}
+                                                    archived={Boolean(a.archived_at)}
+                                                    noun={`assignment "${a.title}"`}
+                                                />
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
                                 {items.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="text-muted-foreground py-6 text-center">
+                                        <td colSpan={6} className="text-muted-foreground py-6 text-center">
                                             <span className="mx-auto flex max-w-sm flex-col items-center gap-2 py-8">
                                                 <span className="bg-muted flex size-11 items-center justify-center rounded-xl">
                                                     <ClipboardList className="size-5" aria-hidden="true" />

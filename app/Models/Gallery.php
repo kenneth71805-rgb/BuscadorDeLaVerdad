@@ -12,7 +12,7 @@ class Gallery extends Model
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return ['published_at' => 'datetime', 'archived_at' => 'datetime'];
     }
 
     public function items(): BelongsToMany
@@ -23,6 +23,6 @@ class Gallery extends Model
     /** Published galleries that contain at least one photo approved for public release. */
     public function scopeOnPublicSite(Builder $q): Builder
     {
-        return $q->where('status', 'published')->whereHas('items', fn ($i) => $i->where('media.is_public', true));
+        return $q->whereNull('archived_at')->where('status', 'published')->whereHas('items', fn ($i) => $i->where('media.is_public', true));
     }
 }

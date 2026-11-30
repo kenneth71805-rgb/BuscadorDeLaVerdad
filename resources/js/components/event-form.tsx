@@ -5,8 +5,25 @@ import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export type EventData = { id: number; title: string; description: string | null; location: string | null; category_id: number | null; is_public: boolean; starts_at: string; ends_at: string | null };
-type FormData = { title: string; description: string; starts_at: string; ends_at: string; location: string; category_id: number | ''; is_public: boolean };
+export type EventData = {
+    id: number;
+    title: string;
+    description: string | null;
+    location: string | null;
+    category_id: number | null;
+    is_public: boolean;
+    starts_at: string;
+    ends_at: string | null;
+};
+type FormData = {
+    title: string;
+    description: string;
+    starts_at: string;
+    ends_at: string;
+    location: string;
+    category_id: number | '';
+    is_public: boolean;
+};
 
 export default function EventForm({ event, categories }: { event?: EventData; categories: { id: number; name: string }[] }) {
     const { data, setData, post, put, processing, errors } = useForm<FormData>({
@@ -36,7 +53,14 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="starts_at">Starts</Label>
-                <input id="starts_at" type="datetime-local" className={dt} value={data.starts_at} onChange={(e) => setData('starts_at', e.target.value)} required />
+                <input
+                    id="starts_at"
+                    type="datetime-local"
+                    className={dt}
+                    value={data.starts_at}
+                    onChange={(e) => setData('starts_at', e.target.value)}
+                    required
+                />
                 <InputError message={errors.starts_at} />
             </div>
             <div className="grid gap-2">
@@ -50,8 +74,13 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
                 <InputError message={errors.location} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="category_id">Category (optional)</Label>
-                <select id="category_id" className={dt} value={data.category_id} onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}>
+                <Label htmlFor="category_id">Section (optional)</Label>
+                <select
+                    id="category_id"
+                    className={dt}
+                    value={data.category_id}
+                    onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
+                >
                     <option value="">None</option>
                     {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -62,7 +91,14 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="description">Description</Label>
-                <textarea id="description" value={data.description} onChange={(e) => setData('description', e.target.value)} rows={4} maxLength={2000} className="border-input bg-background rounded-md border p-2 text-sm" />
+                <textarea
+                    id="description"
+                    value={data.description}
+                    onChange={(e) => setData('description', e.target.value)}
+                    rows={4}
+                    maxLength={2000}
+                    className="border-input bg-background rounded-md border p-2 text-sm"
+                />
                 <InputError message={errors.description} />
             </div>
             <label className="flex items-center gap-2 text-sm">

@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\InvalidImage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileRequest;
 use App\Models\AuditLog;
-use App\Exceptions\InvalidImage;
 use App\Models\Category;
-use App\Services\MediaStore;
-use Illuminate\Validation\ValidationException;
 use App\Models\StaffProfile;
+use App\Services\MediaStore;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ProfileController extends Controller
@@ -60,6 +61,21 @@ class ProfileController extends Controller
         AuditLog::record('profile.updated', $profile, ['public' => $profile->is_public, 'archived' => $profile->archived_at !== null], $request->user());
 
         return redirect()->route('admin.profiles.index')->with('success', 'Profile saved.');
+    }
+
+    public function archive(Request $request, StaffProfile $profile)
+    {
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $profile->archived_at = $data['archived'] ? ($profile->archived_at ?? now()) : null;
+        $profile->save();
+        AuditLog::record(
+            $data['archived'] ? 'profile.archived' : 'profile.restored',
+            $profile,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
+
+        return back()->with('success', $data['archived'] ? 'Profile archived.' : 'Profile restored.');
     }
 
     /** A new photo replaces (and deletes) the old one. Uploaded by an Admin for a public profile, so it is released. */

@@ -4,7 +4,12 @@ import { Head } from '@inertiajs/react';
 
 export default function Edit({ category }: { category: CategoryData }) {
     return (
-        <AppLayout breadcrumbs={[{ title: 'Categories', href: '/admin/categories' }, { title: category.name, href: `/admin/categories/${category.id}/edit` }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Sections', href: '/admin/categories' },
+                { title: category.name, href: `/admin/categories/${category.id}/edit` },
+            ]}
+        >
             <Head title={`Edit ${category.name}`} />
             <div className="p-4">
                 <h1 className="mb-6 text-2xl font-semibold">Edit {category.name}</h1>

@@ -10,6 +10,6 @@ class FaqEntry extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'archived_at' => 'datetime'];
     }
 }

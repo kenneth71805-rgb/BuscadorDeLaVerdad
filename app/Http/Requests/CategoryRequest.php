@@ -38,7 +38,7 @@ class CategoryRequest extends FormRequest
             if ($slug === '' || ReservedSlugs::has($slug)) {
                 $validator->errors()->add('name', 'This name cannot be used because it would clash with a system page.');
             } elseif (Category::where('slug', $slug)->exists()) {
-                $validator->errors()->add('name', 'A category with a very similar name already exists.');
+                $validator->errors()->add('name', 'A section with a very similar name already exists.');
             }
         }];
     }

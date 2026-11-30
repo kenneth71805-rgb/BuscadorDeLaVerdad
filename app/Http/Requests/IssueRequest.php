@@ -20,7 +20,7 @@ class IssueRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:2000'],
             'cover_media_id' => ['nullable', 'integer', 'exists:media,id'],
             'is_public' => ['required', 'boolean'],
-            'pdf' => [$this->route('issue') ? 'nullable' : 'required', 'file', 'max:40960'], // content checked by PdfValidator
+            'edition' => [$this->route('issue') ? 'nullable' : 'required', 'file', 'max:40960'],
         ];
     }
 }

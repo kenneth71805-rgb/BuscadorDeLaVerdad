@@ -29,7 +29,9 @@ class ArticleRequest extends FormRequest
             'subtitle' => ['nullable', 'string', 'max:300'],
             'body' => ['required', 'string', 'min:20', 'max:100000'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'lead_media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'lead_photo' => ['nullable', 'file', 'max:8192'],
+            'lead_photo_alt' => ['required_with:lead_photo', 'nullable', 'string', 'max:300'],
+            'remove_lead_photo' => ['nullable', 'boolean'],
         ];
     }
 
@@ -44,14 +46,8 @@ class ArticleRequest extends FormRequest
                     ? $user->headsCategory($categoryId)
                     : Category::whereKey($categoryId)->where('is_active', true)->exists();
 
-                $mediaId = $this->input('lead_media_id');
-                if ($mediaId && ! $user->hasRole(Role::Admin, Role::EditorInChief)
-                    && ! \App\Models\Media::whereKey($mediaId)->where('uploader_id', $user->id)->exists()) {
-                    $validator->errors()->add('lead_media_id', 'You can only use photos you uploaded yourself.');
-                }
-
                 if (! $allowed) {
-                    $validator->errors()->add('category_id', 'You cannot write in this category.');
+                    $validator->errors()->add('category_id', 'You cannot write in this section.');
                 }
             },
         ];

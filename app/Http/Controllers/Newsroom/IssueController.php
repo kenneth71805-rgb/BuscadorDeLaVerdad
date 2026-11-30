@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Newsroom;
 
+use App\Exceptions\InvalidImage;
 use App\Exceptions\InvalidPdf;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IssueRequest;
 use App\Models\AuditLog;
 use App\Models\Issue;
 use App\Models\Media;
+use App\Support\ImageVariants;
 use App\Support\PdfValidator;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -22,7 +25,8 @@ class IssueController extends Controller
         return Inertia::render('newsroom/issues/index', [
             'issues' => Issue::latest('issue_date')->get()->map(fn (Issue $i) => [
                 'id' => $i->id, 'title' => $i->title, 'issue_date' => $i->issue_date->toDateString(),
-                'is_public' => $i->is_public, 'has_pdf' => $i->pdf_path !== null,
+                'is_public' => $i->is_public, 'has_edition' => $i->pdf_path !== null || $i->image_path !== null,
+                'archived_at' => $i->archived_at?->toIso8601String(),
             ]),
         ]);
     }
@@ -35,16 +39,19 @@ class IssueController extends Controller
     public function store(IssueRequest $request)
     {
         $data = $request->validated();
-        $pdf = $this->checkedPdf($request->file('pdf'));
+        $edition = $request->file('edition');
+        if (! $edition) {
+            throw ValidationException::withMessages(['edition' => 'Choose a PDF or image edition.']);
+        }
 
         $issue = new Issue(['title' => $data['title'], 'description' => $data['description'] ?? null,
             'issue_date' => $data['issue_date'], 'cover_media_id' => $data['cover_media_id'] ?? null]);
         $issue->slug = $this->uniqueSlug($data['title']);
         $issue->is_public = (bool) $data['is_public'];
         $issue->created_by = $request->user()->id;
-        $this->attachPdf($issue, $pdf);
+        $editionType = $this->attachEdition($issue, $edition);
         $issue->save();
-        AuditLog::record('issue.created', $issue, ['public' => $issue->is_public], $request->user());
+        AuditLog::record('issue.created', $issue, ['public' => $issue->is_public, 'edition_type' => $editionType], $request->user());
 
         return redirect()->route('newsroom.issues.index')->with('success', 'Issue saved.');
     }
@@ -52,7 +59,10 @@ class IssueController extends Controller
     public function edit(Issue $issue)
     {
         return Inertia::render('newsroom/issues/edit', [
-            'issue' => $issue->only(['id', 'title', 'description', 'cover_media_id', 'is_public']) + ['issue_date' => $issue->issue_date->toDateString(), 'has_pdf' => $issue->pdf_path !== null],
+            'issue' => $issue->only(['id', 'title', 'description', 'cover_media_id', 'is_public']) + [
+                'issue_date' => $issue->issue_date->toDateString(),
+                'has_edition' => $issue->pdf_path !== null || $issue->image_path !== null,
+            ],
             'media' => $this->library(),
         ]);
     }
@@ -60,42 +70,85 @@ class IssueController extends Controller
     public function update(IssueRequest $request, Issue $issue)
     {
         $data = $request->validated();
-        $pdf = $request->hasFile('pdf') ? $this->checkedPdf($request->file('pdf')) : null;
+        $edition = $request->file('edition');
 
         $issue->fill(['title' => $data['title'], 'description' => $data['description'] ?? null,
             'issue_date' => $data['issue_date'], 'cover_media_id' => $data['cover_media_id'] ?? null]); // slug stays fixed
         $issue->is_public = (bool) $data['is_public'];
 
-        $old = $issue->pdf_path;
-        if ($pdf) {
-            $this->attachPdf($issue, $pdf);
+        $oldPaths = array_filter([$issue->pdf_path, $issue->image_path]);
+        $editionType = null;
+        if ($edition) {
+            $editionType = $this->attachEdition($issue, $edition);
         }
         $issue->save();
-        if ($pdf && $old) {
-            Storage::disk('local')->delete($old); // replaced files are removed
+        foreach ($oldPaths as $oldPath) {
+            if ($oldPath !== $issue->pdf_path && $oldPath !== $issue->image_path) {
+                Storage::disk('local')->delete($oldPath);
+            }
         }
-        AuditLog::record('issue.updated', $issue, ['public' => $issue->is_public, 'pdf_replaced' => (bool) $pdf], $request->user());
+        AuditLog::record('issue.updated', $issue, [
+            'public' => $issue->is_public,
+            'edition_replaced' => (bool) $edition,
+            'edition_type' => $editionType,
+        ], $request->user());
 
         return redirect()->route('newsroom.issues.index')->with('success', 'Issue saved.');
     }
 
-    private function checkedPdf(UploadedFile $file): UploadedFile
+    public function archive(Request $request, Issue $issue)
     {
-        try {
-            PdfValidator::assertSafe($file->getRealPath());
-        } catch (InvalidPdf $e) {
-            throw ValidationException::withMessages(['pdf' => $e->getMessage()]);
-        }
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $issue->archived_at = $data['archived'] ? ($issue->archived_at ?? now()) : null;
+        $issue->save();
+        AuditLog::record(
+            $data['archived'] ? 'issue.archived' : 'issue.restored',
+            $issue,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
 
-        return $file;
+        return back()->with('success', $data['archived'] ? 'Issue archived.' : 'Issue restored.');
     }
 
-    private function attachPdf(Issue $issue, UploadedFile $file): void
+    private function attachEdition(Issue $issue, UploadedFile $file): string
     {
-        $path = 'issues/'.Str::ulid().'.pdf'; // generated name; the uploaded file name is never used
-        Storage::disk('local')->putFileAs('issues', $file, basename($path));
-        $issue->pdf_path = $path;
-        $issue->pdf_bytes = $file->getSize();
+        $signature = file_get_contents($file->getRealPath(), false, null, 0, 5);
+        if ($signature === '%PDF-') {
+            try {
+                PdfValidator::assertSafe($file->getRealPath());
+            } catch (InvalidPdf $e) {
+                throw ValidationException::withMessages(['edition' => $e->getMessage()]);
+            }
+
+            $path = 'issues/'.Str::ulid().'.pdf';
+            if (! Storage::disk('local')->putFileAs('issues', $file, basename($path))) {
+                throw new \RuntimeException('The PDF edition could not be stored.');
+            }
+            $issue->pdf_path = $path;
+            $issue->pdf_bytes = $file->getSize();
+            $issue->image_path = null;
+            $issue->image_bytes = null;
+
+            return 'pdf';
+        }
+
+        try {
+            $image = ImageVariants::make($file->getRealPath())['variants']['original']['data'];
+        } catch (InvalidImage $e) {
+            throw ValidationException::withMessages(['edition' => $e->getMessage()]);
+        }
+
+        $path = 'issues/'.Str::ulid().'.jpg';
+        if (! Storage::disk('local')->put($path, $image)) {
+            throw new \RuntimeException('The image edition could not be stored.');
+        }
+        $issue->image_path = $path;
+        $issue->image_bytes = strlen($image);
+        $issue->pdf_path = null;
+        $issue->pdf_bytes = null;
+
+        return 'image';
     }
 
     private function library(): array

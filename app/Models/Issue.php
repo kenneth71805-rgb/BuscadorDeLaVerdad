@@ -12,7 +12,7 @@ class Issue extends Model
 
     protected function casts(): array
     {
-        return ['issue_date' => 'date', 'is_public' => 'boolean'];
+        return ['issue_date' => 'date', 'is_public' => 'boolean', 'archived_at' => 'datetime'];
     }
 
     public function cover(): BelongsTo
@@ -22,6 +22,8 @@ class Issue extends Model
 
     public function scopePublicOnly(Builder $q): Builder
     {
-        return $q->where('is_public', true)->whereNotNull('pdf_path');
+        return $q->whereNull('archived_at')
+            ->where('is_public', true)
+            ->where(fn (Builder $edition) => $edition->whereNotNull('pdf_path')->orWhereNotNull('image_path'));
     }
 }

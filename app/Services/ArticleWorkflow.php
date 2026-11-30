@@ -30,15 +30,15 @@ class ArticleWorkflow
         return DB::transaction(function () use ($article, $to, $actor, $reason, $scheduledFor) {
             $article = Article::query()->lockForUpdate()->findOrFail($article->getKey());
             $from = $article->status;
+            $isOverride = $actor->hasRole(Role::Admin);
 
-            if (! $from->canTransitionTo($to)) {
+            if (! $from->canTransitionTo($to, $isOverride)) {
                 throw new InvalidStatusTransition("Cannot move an article from {$from->value} to {$to->value}.");
             }
 
             Gate::forUser($actor)->authorize('transition', [$article, $to]);
 
             $reason = $reason !== null ? trim($reason) : null;
-            $isOverride = $actor->hasRole(Role::Admin);
 
             if ((S::requiresReason($to) || $isOverride) && ($reason === null || $reason === '')) {
                 throw new InvalidStatusTransition('A written reason is required for this decision.');

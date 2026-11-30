@@ -16,13 +16,14 @@ use App\Models\Setting;
  */
 class AssistantService
 {
-    private const STOP = ['a', 'an', 'the', 'is', 'are', 'was', 'be', 'do', 'does', 'did', 'i', 'me', 'my', 'we', 'you', 'your', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'it', 'this', 'that', 'can', 'how', 'what', 'where', 'when', 'who', 'why', 'there', 'any', 'about', 'with', 'at', 'have', 'has', 'please', 'want', 'like', 'get', 'send'];
+    private const STOP = ['a', 'an', 'the', 'is', 'are', 'was', 'be', 'do', 'does', 'did', 'i', 'me', 'my', 'we', 'you', 'your', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'it', 'this', 'that', 'can', 'how', 'what', 'where', 'when', 'why', 'there', 'any', 'about', 'with', 'at', 'have', 'has', 'please', 'want', 'like', 'get', 'send'];
 
     /** Built-in topics answered from public data. keyword => topic */
     private const TOPICS = [
         'sections' => ['section', 'category', 'topic', 'sport', 'feature', 'opinion', 'editorial'],
         'contact' => ['contact', 'email', 'address', 'reach', 'phone', 'office', 'facebook', 'instagram', 'social'],
         'events' => ['event', 'happening', 'schedule', 'calendar'],
+        'galleries' => ['gallery', 'photo', 'picture', 'album'],
         'latest' => ['latest', 'newest', 'recent', 'headline'],
         'issues' => ['issue', 'pdf', 'download', 'edition', 'magazine', 'print'],
         'search' => ['search', 'find', 'archive', 'old'],
@@ -38,7 +39,16 @@ class AssistantService
             if (in_array($w, self::STOP, true) || mb_strlen($w) < 2) {
                 continue;
             }
-            $out[] = (mb_strlen($w) > 3 && str_ends_with($w, 's')) ? mb_substr($w, 0, -1) : $w; // crude plural stripping
+            $out[] = match (true) {
+                mb_strlen($w) > 4 && str_ends_with($w, 'ies') => mb_substr($w, 0, -3).'y',
+                mb_strlen($w) > 3
+                    && str_ends_with($w, 's')
+                    && ! str_ends_with($w, 'ss')
+                    && ! str_ends_with($w, 'us')
+                    && ! str_ends_with($w, 'is')
+                    && $w !== 'news' => mb_substr($w, 0, -1),
+                default => $w,
+            };
         }
 
         return array_values(array_unique($out));
@@ -59,8 +69,14 @@ class AssistantService
     {
         $best = null;
         $bestScore = 0;
+        $ambiguous = false;
 
-        foreach (FaqEntry::where('is_active', true)->orderBy('sort_order')->get() as $entry) {
+        foreach (FaqEntry::query()
+            ->select(['question', 'answer', 'keywords'])
+            ->whereNull('archived_at')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get() as $entry) {
             $score = 0;
             foreach (self::tokens((string) $entry->keywords) as $k) {
                 $score += in_array($k, $tokens, true) ? 2 : 0; // keywords chosen by editors count double
@@ -70,24 +86,32 @@ class AssistantService
             }
             if ($score > $bestScore) {
                 [$best, $bestScore] = [$entry, $score];
+                $ambiguous = false;
+            } elseif ($score > 0 && $score === $bestScore) {
+                $ambiguous = true;
             }
         }
 
-        return $best && $bestScore >= 2 ? ['answer' => $best->answer, 'links' => [], 'source' => 'faq'] : null;
+        return $best && $bestScore >= 2 && ! $ambiguous ? ['answer' => $best->answer, 'links' => [], 'source' => 'faq'] : null;
     }
 
     private function fromSite(array $tokens): ?array
     {
         $topic = null;
         $top = 0;
+        $ambiguous = false;
         foreach (self::TOPICS as $name => $words) {
-            $hits = count(array_intersect($tokens, array_map(fn ($w) => self::tokens($w)[0] ?? $w, $words)));
+            $topicTokens = array_map(fn ($word) => self::tokens($word)[0] ?? $word, $words);
+            $hits = count(array_intersect($tokens, $topicTokens));
             if ($hits > $top) {
                 [$topic, $top] = [$name, $hits];
+                $ambiguous = false;
+            } elseif ($hits > 0 && $hits === $top) {
+                $ambiguous = true;
             }
         }
 
-        return $topic ? $this->{'topic'.ucfirst($topic)}() : null;
+        return $topic && ! $ambiguous ? $this->{'topic'.ucfirst($topic)}() : null;
     }
 
     private function reply(string $answer, array $links = []): array
@@ -122,11 +146,18 @@ class AssistantService
 
     private function topicEvents(): array
     {
-        $events = CalendarEvent::where('is_public', true)->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->limit(3)->get();
+        $events = CalendarEvent::whereNull('archived_at')->where('is_public', true)->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->limit(3)->get();
 
         return $events->isEmpty()
             ? $this->reply('No public events are scheduled right now.', [['label' => 'Events page', 'url' => '/events']])
             : $this->reply("Upcoming events:\n".$events->map(fn ($e) => '• '.$e->title.' — '.$e->starts_at->format('M j, Y g:i A'))->implode("\n"), [['label' => 'All events', 'url' => '/events']]);
+    }
+
+    private function topicGalleries(): array
+    {
+        return $this->reply('Browse published photo collections from campus life and the Los Sueños newsroom.', [
+            ['label' => 'Photo galleries', 'url' => '/galleries'],
+        ]);
     }
 
     private function topicLatest(): array
@@ -134,7 +165,7 @@ class AssistantService
         $articles = Article::publiclyVisible()->with('category:id,slug')->latest('published_at')->limit(3)->get();
 
         return $articles->isEmpty()
-            ? $this->reply('No stories have been published yet.')
+            ? $this->reply('No stories have been published yet.', [['label' => 'Home', 'url' => '/']])
             : $this->reply('The latest stories:', $articles->map(fn ($a) => ['label' => $a->title, 'url' => route('site.article', [$a->category->slug, $a->slug], false)])->all());
     }
 

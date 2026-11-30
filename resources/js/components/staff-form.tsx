@@ -99,7 +99,7 @@ export default function StaffForm({ member, roles, categories }: Props) {
 
             {data.role === 'category_head' && (
                 <fieldset className="grid gap-2">
-                    <legend className="mb-1 text-sm font-medium">Assigned categories</legend>
+                    <legend className="mb-1 text-sm font-medium">Assigned sections</legend>
                     {categories.map((c) => (
                         <label key={c.id} className="flex items-center gap-2 text-sm">
                             <input type="checkbox" checked={data.category_ids.includes(c.id)} onChange={() => toggleCategory(c.id)} />

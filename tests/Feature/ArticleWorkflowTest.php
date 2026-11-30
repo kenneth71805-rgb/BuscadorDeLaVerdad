@@ -50,9 +50,13 @@ it('blocks a head from touching another category', function () {
 it('rejects illegal jumps even for the editor-in-chief', function () {
     $cat = Category::factory()->create();
     $article = articleIn($cat, User::factory()->head()->create());
+    $editor = User::factory()->editor()->create();
 
-    $this->workflow->transition($article, S::Published, User::factory()->editor()->create());
-})->throws(InvalidStatusTransition::class);
+    expect(fn () => $this->workflow->transition($article, S::Approved, $editor))
+        ->toThrow(InvalidStatusTransition::class);
+    expect(fn () => $this->workflow->transition($article, S::Published, $editor))
+        ->toThrow(InvalidStatusTransition::class);
+});
 
 it('requires a reason to reject or return an article', function () {
     $cat = Category::factory()->create();
@@ -130,21 +134,16 @@ it('never exposes drafts, in-review items or inactive-category articles publicly
     expect(Article::publiclyVisible()->count())->toBe(1);
 });
 
-it('lets an admin act only with the override permission, a reason, and an audit trail', function () {
+it('lets an admin transition an article with a reason and an audit trail', function () {
     $cat = Category::factory()->create();
-    $article = articleIn($cat, User::factory()->head()->create(), S::InReview);
-
-    $plain = User::factory()->admin()->create();
-    expect(fn () => $this->workflow->transition($article, S::Approved, $plain, 'x'))
-        ->toThrow(AuthorizationException::class);
-
+    $article = articleIn($cat, User::factory()->head()->create(), S::Draft);
     $admin = User::factory()->admin()->create();
-    $admin->forceFill(['can_override' => true])->save();
 
     expect(fn () => $this->workflow->transition($article, S::Approved, $admin))
         ->toThrow(InvalidStatusTransition::class);
 
-    $this->workflow->transition($article, S::Approved, $admin, 'EIC unavailable before deadline.');
+    $this->workflow->transition($article, S::Approved, $admin, 'Reviewed and approved by the admin.');
+    expect($article->fresh()->status)->toBe(S::Approved);
     expect(AuditLog::where('action', 'article.override')->count())->toBe(1);
 });
 

@@ -7,6 +7,7 @@ use App\Http\Requests\GalleryRequest;
 use App\Models\AuditLog;
 use App\Models\Gallery;
 use App\Models\Media;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -19,6 +20,7 @@ class GalleryController extends Controller
                 ->latest('id')->get()->map(fn (Gallery $g) => [
                     'id' => $g->id, 'title' => $g->title, 'slug' => $g->slug, 'status' => $g->status,
                     'items' => $g->items_count, 'public_items' => $g->public_items_count,
+                    'archived_at' => $g->archived_at?->toIso8601String(),
                 ]),
         ]);
     }
@@ -60,6 +62,21 @@ class GalleryController extends Controller
         AuditLog::record('gallery.updated', $gallery, ['status' => $gallery->status], $request->user());
 
         return redirect()->route('newsroom.galleries.index')->with('success', 'Gallery saved.');
+    }
+
+    public function archive(Request $request, Gallery $gallery)
+    {
+        $data = $request->validate(['archived' => ['required', 'boolean']]);
+        $gallery->archived_at = $data['archived'] ? ($gallery->archived_at ?? now()) : null;
+        $gallery->save();
+        AuditLog::record(
+            $data['archived'] ? 'gallery.archived' : 'gallery.restored',
+            $gallery,
+            ['archived' => $data['archived']],
+            $request->user(),
+        );
+
+        return back()->with('success', $data['archived'] ? 'Gallery archived.' : 'Gallery restored.');
     }
 
     private function applyStatus(Gallery $gallery, string $status): void

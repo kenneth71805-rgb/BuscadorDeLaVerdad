@@ -39,7 +39,7 @@ class AssignmentRequest extends FormRequest
             $user = $this->user();
 
             if ($user->hasRole(Role::CategoryHead) && ! $user->headsCategory((int) $this->input('category_id'))) {
-                $validator->errors()->add('category_id', 'You can only create assignments in your own categories.');
+                $validator->errors()->add('category_id', 'You can only create assignments in your own sections.');
             }
 
             $assignee = User::find($this->input('assigned_to'));

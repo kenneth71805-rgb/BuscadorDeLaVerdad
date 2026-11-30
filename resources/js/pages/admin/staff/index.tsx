@@ -1,3 +1,4 @@
+import ArchiveAction from '@/components/archive-action';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -39,7 +40,7 @@ export default function Index({ staff, filters }: Props) {
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Access & permissions</p>
                         <h1 className="mt-1">Staff accounts</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">Manage newsroom access, roles, and category responsibilities.</p>
+                        <p className="text-muted-foreground mt-2 text-sm">Manage newsroom access, roles, and section responsibilities.</p>
                     </div>
                     <Button asChild>
                         <Link href="/admin/staff/create">Add staff account</Link>
@@ -65,7 +66,7 @@ export default function Index({ staff, filters }: Props) {
                             <tr>
                                 <th className="py-2 pr-4">Name</th>
                                 <th className="py-2 pr-4">Role</th>
-                                <th className="py-2 pr-4">Categories</th>
+                                <th className="py-2 pr-4">Sections</th>
                                 <th className="py-2 pr-4">Status</th>
                                 <th className="py-2" />
                             </tr>
@@ -90,9 +91,19 @@ export default function Index({ staff, filters }: Props) {
                                         </span>
                                     </td>
                                     <td className="py-2 text-right">
-                                        <Link href={`/admin/staff/${m.id}/edit`} className="underline">
-                                            Edit
-                                        </Link>
+                                        <div className="flex items-center justify-end gap-2">
+                                            <Link href={`/admin/staff/${m.id}/edit`} className="underline">
+                                                Edit
+                                            </Link>
+                                            <ArchiveAction
+                                                href={route('admin.staff.archive', m.id)}
+                                                archived={!m.is_active}
+                                                noun={`account for ${m.name}`}
+                                                archiveLabel="Deactivate"
+                                                restoreLabel="Reactivate"
+                                                confirmMessage={`Deactivate ${m.name}'s account? They will lose newsroom access.`}
+                                            />
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

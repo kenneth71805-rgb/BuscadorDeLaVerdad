@@ -4,22 +4,25 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\Category;
 use App\Http\Controllers\CorrectionController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Editor;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Newsroom;
-use App\Http\Controllers\Category;
-use App\Http\Controllers\Editor;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('staff', Admin\StaffController::class)
         ->parameters(['staff' => 'user'])->except(['show', 'destroy']);
-    Route::resource('categories', Admin\CategoryController::class)->except(['show', 'destroy']);
+    Route::patch('staff/{user}/archive', [Admin\StaffController::class, 'archive'])->name('staff.archive');
+    Route::resource('categories', Admin\CategoryController::class)->except(['show']);
+    Route::patch('categories/{category}/archive', [Admin\CategoryController::class, 'archive'])->name('categories.archive');
     Route::resource('profiles', Admin\ProfileController::class)->except(['show', 'destroy']);
+    Route::patch('profiles/{profile}/archive', [Admin\ProfileController::class, 'archive'])->name('profiles.archive');
     Route::get('audit', [Admin\AuditController::class, 'index'])->name('audit');
     Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups');
     Route::post('backups', [Admin\BackupController::class, 'store'])->name('backups.store');
@@ -38,6 +41,7 @@ Route::middleware(['auth', 'role:category_head'])->prefix('category')->name('cat
 // Shared newsroom workspace; every action is authorized by ArticlePolicy and ArticleWorkflow.
 Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->group(function () {
     Route::resource('articles', ArticleController::class)->except(['destroy']);
+    Route::patch('articles/{article}/archive', [ArticleController::class, 'archive'])->name('articles.archive');
     Route::post('articles/{article}/transition', [ArticleController::class, 'transition'])->name('articles.transition');
     Route::get('articles/{article}/correction', [CorrectionController::class, 'create'])->name('corrections.create');
     Route::post('articles/{article}/correction', [CorrectionController::class, 'store'])->name('corrections.store');
@@ -61,15 +65,21 @@ Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->prefix(
 
 Route::middleware(['auth', 'role:admin,editor_in_chief'])->prefix('newsroom')->name('newsroom.')->group(function () {
     Route::resource('galleries', Newsroom\GalleryController::class)->except(['show', 'destroy']);
+    Route::patch('galleries/{gallery}/archive', [Newsroom\GalleryController::class, 'archive'])->name('galleries.archive');
     Route::resource('issues', Newsroom\IssueController::class)->except(['show', 'destroy']);
+    Route::patch('issues/{issue}/archive', [Newsroom\IssueController::class, 'archive'])->name('issues.archive');
+    Route::post('events/import-holidays', [Newsroom\EventController::class, 'importHolidays'])->name('events.import-holidays');
     Route::resource('events', Newsroom\EventController::class)->except(['show', 'destroy']);
+    Route::patch('events/{event}/archive', [Newsroom\EventController::class, 'archive'])->name('events.archive');
     Route::resource('faq', Newsroom\FaqController::class)->parameters(['faq' => 'faq'])->except(['show', 'destroy']);
+    Route::patch('faq/{faq}/archive', [Newsroom\FaqController::class, 'archive'])->name('faq.archive');
 });
 
 Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->group(function () {
     Route::get('calendar', CalendarController::class)->name('calendar');
     Route::get('reports', ReportController::class)->name('reports');
     Route::resource('assignments', AssignmentController::class)->except(['show', 'destroy']);
+    Route::patch('assignments/{assignment}/archive', [AssignmentController::class, 'archive'])->name('assignments.archive');
     Route::put('assignments/{assignment}/status', [AssignmentController::class, 'status'])->name('assignments.status');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::put('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

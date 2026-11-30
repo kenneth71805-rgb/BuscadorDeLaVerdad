@@ -155,6 +155,41 @@ it('answers about sections, events, stories and issues using public information 
     expect($latest)->toContain('Public Story Title')->not->toContain('Secret Draft Title');
 });
 
+it('answers photo gallery questions with a link to the public collections', function () {
+    $this->postJson('/assistant', ['question' => 'Where can I see the galleries?'])
+        ->assertOk()
+        ->assertJsonPath('answer', 'Browse published photo collections from campus life and the Los Sueños newsroom.')
+        ->assertJsonPath('links.0.url', '/galleries');
+});
+
+it('answers who questions about the publication without mistaking who for a stop word', function () {
+    $this->postJson('/assistant', ['question' => 'Who are you?'])
+        ->assertOk()
+        ->assertJsonPath('answer', 'You can read about the publication and meet its editors on the About page.')
+        ->assertJsonPath('links.0.url', '/about');
+});
+
+it('does not guess when a question matches multiple FAQ answers or website topics', function () {
+    foreach ([
+        ['question' => 'How do I find stories?', 'answer' => 'Use the search page.'],
+        ['question' => 'How do I view news?', 'answer' => 'Read the news section.'],
+    ] as $index => $faqData) {
+        $faq = new FaqEntry([
+            'question' => $faqData['question'],
+            'answer' => $faqData['answer'],
+            'keywords' => 'campus',
+            'sort_order' => $index,
+        ]);
+        $faq->forceFill(['is_active' => true])->save();
+    }
+
+    $faqResponse = $this->postJson('/assistant', ['question' => 'campus'])->assertOk();
+    $topicResponse = $this->postJson('/assistant', ['question' => 'upcoming events and issues?'])->assertOk();
+
+    expect($faqResponse->json('answer'))->toBeNull();
+    expect($topicResponse->json('answer'))->toBeNull();
+});
+
 it('gives the real contact details, or says honestly when none are published', function () {
     expect($this->postJson('/assistant', ['question' => 'How can I contact you by email?'])->json('answer'))->toContain('has not published a contact email');
 

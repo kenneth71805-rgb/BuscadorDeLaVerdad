@@ -1,9 +1,10 @@
+import ArchiveAction from '@/components/archive-action';
 import Flash from '@/components/flash';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 
-type Row = { id: number; title: string; slug: string; status: string; items: number; public_items: number };
+type Row = { id: number; title: string; slug: string; status: string; items: number; public_items: number; archived_at: string | null };
 
 export default function Index({ galleries }: { galleries: Row[] }) {
     return (
@@ -30,14 +31,26 @@ export default function Index({ galleries }: { galleries: Row[] }) {
                                 <span className="font-semibold">{g.title}</span>
                                 <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
                                     <span className="bg-muted rounded-full px-2.5 py-1 capitalize">{g.status}</span>
+                                    {g.archived_at && (
+                                        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                            Archived
+                                        </span>
+                                    )}
                                     <span>
                                         {g.public_items} of {g.items} photos approved for the public
                                     </span>
                                 </span>
                             </span>
-                            <Link href={`/newsroom/galleries/${g.id}/edit`} className="underline">
-                                Edit
-                            </Link>
+                            <div className="flex items-center gap-2">
+                                <Link href={`/newsroom/galleries/${g.id}/edit`} className="underline">
+                                    Edit
+                                </Link>
+                                <ArchiveAction
+                                    href={route('newsroom.galleries.archive', g.id)}
+                                    archived={Boolean(g.archived_at)}
+                                    noun={`gallery "${g.title}"`}
+                                />
+                            </div>
                         </li>
                     ))}
                     {galleries.length === 0 && <li className="text-muted-foreground py-6 text-center">No galleries yet.</li>}

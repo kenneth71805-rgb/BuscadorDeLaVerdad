@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     // role, is_active, can_override and can_publish are deliberately NOT
@@ -50,8 +51,13 @@ class User extends Authenticatable
 
     public function headsCategory(int $categoryId): bool
     {
-        return $this->hasRole(Role::CategoryHead)
-            && $this->categories()->whereKey($categoryId)->exists();
+        if (! $this->hasRole(Role::CategoryHead)) {
+            return false;
+        }
+
+        return $this->relationLoaded('categories')
+            ? $this->categories->contains('id', $categoryId)
+            : $this->categories()->whereKey($categoryId)->exists();
     }
 
     public function canReviewCategory(int $categoryId): bool

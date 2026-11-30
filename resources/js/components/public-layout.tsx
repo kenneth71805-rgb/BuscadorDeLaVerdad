@@ -1,7 +1,9 @@
 import AssistantWidget from '@/components/assistant-widget';
 import BrandMark from '@/components/brand-mark';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
+import { ChevronDown, Menu, Search } from 'lucide-react';
 import { FormEventHandler, PropsWithChildren, useState } from 'react';
 
 export type NavCategory = { name: string; slug: string };
@@ -24,13 +26,14 @@ export function formatDate(iso: string | null): string {
 
 export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav: NavCategory[] }>) {
     const [q, setQ] = useState('');
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const page = usePage<SharedData>();
     const { assistant } = page.props;
     const currentPath = page.url.split('?')[0];
 
     const navigationLinkClass = (href: string) =>
-        `block rounded-full px-3 py-2 whitespace-nowrap transition-colors ${
-            currentPath === href ? 'bg-paper-edge text-forest font-semibold' : 'text-ink-soft hover:bg-paper-edge hover:text-forest'
+        `block shrink-0 border-b-2 px-3 py-2.5 font-sans text-[0.78rem] font-medium whitespace-nowrap transition-[border-color,color] duration-200 ${
+            currentPath === href ? 'border-forest text-forest' : 'border-transparent text-ink-soft hover:border-brass/60 hover:text-forest'
         }`;
 
     const search: FormEventHandler = (e) => {
@@ -44,22 +47,25 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                 Skip to content
             </a>
 
-            <header className="border-paper-edge border-b">
-                <div className="bg-forest text-white">
-                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-[0.65rem] tracking-[0.14em] uppercase sm:text-xs">
+            <header className="border-paper-edge border-b bg-white">
+                <div className="border-paper-edge/80 bg-paper/70 border-b">
+                    <div className="text-ink-soft mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 font-sans text-[0.62rem] tracking-wide sm:px-6 sm:text-[0.68rem] lg:px-8">
                         <span className="truncate">Kolehiyo ng Lungsod ng Dasmariñas</span>
-                        <Link href="/login" className="shrink-0 text-white/85 underline-offset-4 transition hover:text-white hover:underline">
+                        <Link
+                            href="/login"
+                            className="text-forest decoration-paper-edge hover:decoration-forest focus-visible:outline-forest shrink-0 font-semibold underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
                             Staff login
                         </Link>
                     </div>
                 </div>
 
-                <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-5 sm:py-7">
-                    <Link href="/" className="text-forest group flex items-center gap-3 sm:gap-5">
-                        <BrandMark className="h-11 w-auto transition-transform duration-300 group-hover:-rotate-6 sm:h-14" />
-                        <span className="flex flex-col">
-                            <span className="font-display text-4xl leading-none font-semibold tracking-tight sm:text-5xl">Los Sueños</span>
-                            <span className="text-brass-text mt-2 text-[0.62rem] tracking-[0.22em] uppercase sm:text-xs sm:tracking-[0.32em]">
+                <div className="mx-auto flex max-w-7xl justify-center px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+                    <Link href="/" className="text-forest group flex items-center gap-3">
+                        <BrandMark className="h-10 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-3 sm:h-12" />
+                        <span className="flex flex-col items-start">
+                            <span className="font-display text-3xl leading-none font-semibold tracking-tight sm:text-4xl">Los Sueños</span>
+                            <span className="text-brass-text mt-1.5 font-sans text-[0.55rem] font-semibold tracking-[0.2em] uppercase sm:text-[0.62rem] sm:tracking-[0.27em]">
                                 Buscador De La Verdad
                             </span>
                         </span>
@@ -67,12 +73,139 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                 </div>
             </header>
 
-            <nav
-                aria-label="Primary"
-                className="border-paper-edge bg-paper/95 sticky top-0 z-30 border-y shadow-[0_8px_24px_-24px_rgba(20,30,20,0.65)] backdrop-blur-md"
-            >
-                <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 text-sm lg:flex-row lg:items-center lg:justify-between">
-                    <ul className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+            <nav aria-label="Primary" className="border-paper-edge sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+                <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:hidden lg:px-8">
+                    <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                        <SheetTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label="Open navigation menu"
+                                className="border-paper-edge text-forest hover:bg-paper focus-visible:ring-forest flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                            >
+                                <Menu aria-hidden="true" className="size-5" />
+                            </button>
+                        </SheetTrigger>
+                        <SheetContent side="left" className="border-paper-edge bg-paper text-ink flex w-[min(21rem,88vw)] flex-col gap-0 p-0">
+                            <SheetHeader className="border-paper-edge border-b bg-white px-5 py-5 pr-14 text-left">
+                                <SheetTitle className="text-forest flex items-center gap-3 font-normal">
+                                    <BrandMark className="h-9 w-auto shrink-0" />
+                                    <span className="flex flex-col">
+                                        <span className="font-display text-xl leading-none font-semibold">Los Sueños</span>
+                                        <span className="text-brass-text mt-1 font-sans text-[0.53rem] font-semibold tracking-[0.16em] uppercase">
+                                            Buscador De La Verdad
+                                        </span>
+                                    </span>
+                                </SheetTitle>
+                                <SheetDescription className="sr-only">Browse publication pages and editorial sections.</SheetDescription>
+                            </SheetHeader>
+                            <div className="flex-1 overflow-y-auto px-4 py-5">
+                                <div className="mb-4">
+                                    <p className="text-ink-soft px-3 pb-2 font-sans text-[0.62rem] font-semibold tracking-[0.14em] uppercase">
+                                        Publication
+                                    </p>
+                                    <ul className="space-y-1">
+                                        {[
+                                            { label: 'Home', href: '/' },
+                                            { label: 'Events', href: '/events' },
+                                            { label: 'Photo galleries', href: '/galleries' },
+                                            { label: 'Issues', href: '/issues' },
+                                            { label: 'Archives', href: '/archives' },
+                                            { label: 'About', href: '/about' },
+                                            { label: 'Contact', href: '/contact' },
+                                        ].map((item) => (
+                                            <li key={item.href}>
+                                                <SheetClose asChild>
+                                                    <Link
+                                                        href={item.href}
+                                                        aria-current={currentPath === item.href ? 'page' : undefined}
+                                                        className={`block rounded-lg px-3 py-2.5 font-sans text-sm transition-colors ${
+                                                            currentPath === item.href
+                                                                ? 'bg-forest/10 text-forest font-semibold'
+                                                                : 'text-ink hover:text-forest hover:bg-white'
+                                                        }`}
+                                                    >
+                                                        {item.label}
+                                                    </Link>
+                                                </SheetClose>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                                <div className="border-paper-edge border-t pt-4">
+                                    <p className="text-ink-soft px-3 pb-2 font-sans text-[0.62rem] font-semibold tracking-[0.14em] uppercase">
+                                        Sections
+                                    </p>
+                                    {nav.length === 0 ? (
+                                        <p className="text-ink-soft px-3 py-2 text-sm">No sections yet.</p>
+                                    ) : (
+                                        <ul className="space-y-1">
+                                            {nav.map((category) => {
+                                                const href = `/${category.slug}`;
+                                                const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
+
+                                                return (
+                                                    <li key={category.slug}>
+                                                        <SheetClose asChild>
+                                                            <Link
+                                                                href={href}
+                                                                aria-current={currentPath === href ? 'page' : undefined}
+                                                                className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 font-sans text-sm transition-colors ${
+                                                                    isActive
+                                                                        ? 'bg-forest/10 text-forest font-semibold'
+                                                                        : 'text-ink hover:text-forest hover:bg-white'
+                                                                }`}
+                                                            >
+                                                                {category.name}
+                                                                {isActive && <span aria-hidden="true" className="bg-forest size-1.5 rounded-full" />}
+                                                            </Link>
+                                                        </SheetClose>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="border-paper-edge border-t bg-white px-5 py-4">
+                                <p className="text-ink-soft font-sans text-xs">Kolehiyo ng Lungsod ng Dasmariñas</p>
+                                <SheetClose asChild>
+                                    <Link
+                                        href="/login"
+                                        className="text-forest focus-visible:outline-forest mt-2 inline-flex rounded-sm font-sans text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    >
+                                        Staff login
+                                    </Link>
+                                </SheetClose>
+                            </div>
+                        </SheetContent>
+                    </Sheet>
+                    <form
+                        onSubmit={search}
+                        role="search"
+                        className="border-paper-edge focus-within:border-forest/40 focus-within:ring-forest/10 flex min-w-0 flex-1 overflow-hidden rounded-full border bg-white shadow-sm transition-[border-color,box-shadow] focus-within:ring-2"
+                    >
+                        <label htmlFor="mobile-site-search" className="sr-only">
+                            Search stories
+                        </label>
+                        <input
+                            id="mobile-site-search"
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            placeholder="Search stories"
+                            className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
+                        />
+                        <button
+                            type="submit"
+                            aria-label="Search stories"
+                            className="bg-forest hover:bg-forest-deep flex shrink-0 items-center justify-center px-4 text-white transition-colors"
+                        >
+                            <Search aria-hidden="true" className="size-4" />
+                        </button>
+                    </form>
+                </div>
+
+                <div className="mx-auto hidden max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 lg:flex lg:px-8">
+                    <ul className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                         <li>
                             <Link href="/" aria-current={currentPath === '/' ? 'page' : undefined} className={navigationLinkClass('/')}>
                                 Home
@@ -80,23 +213,27 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                         </li>
                         <li className="relative">
                             <details className="group">
-                                <summary className="hover:bg-paper-edge hover:text-forest cursor-pointer list-none rounded-full px-3 py-2 whitespace-nowrap transition-colors [&::-webkit-details-marker]:hidden">
-                                    Sections{' '}
-                                    <span aria-hidden="true" className="ml-1 text-[0.65rem]">
-                                        ▾
-                                    </span>
+                                <summary
+                                    className={`focus-visible:outline-forest flex cursor-pointer list-none items-center gap-1 border-b-2 px-3 py-2.5 font-sans text-[0.78rem] font-medium whitespace-nowrap transition-[border-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden ${
+                                        nav.some((category) => currentPath === `/${category.slug}` || currentPath.startsWith(`/${category.slug}/`))
+                                            ? 'border-forest text-forest'
+                                            : 'text-ink-soft hover:border-brass/60 hover:text-forest border-transparent'
+                                    }`}
+                                >
+                                    Sections
+                                    <ChevronDown aria-hidden="true" className="size-3.5 transition-transform group-open:rotate-180" />
                                 </summary>
-                                <ul className="bg-paper border-paper-edge absolute left-0 z-40 mt-2 w-64 overflow-hidden rounded-xl border p-1.5 shadow-xl">
+                                <ul className="border-paper-edge absolute left-0 z-40 mt-2 max-h-[min(70vh,28rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border bg-white p-1.5 shadow-lg">
                                     {nav.length === 0 && <li className="text-ink-soft p-3">No sections yet.</li>}
                                     {nav.map((c) => (
                                         <li key={c.slug}>
                                             <Link
                                                 href={`/${c.slug}`}
                                                 aria-current={currentPath === `/${c.slug}` ? 'page' : undefined}
-                                                className={`block rounded-lg px-3 py-2 transition-colors ${
+                                                className={`block rounded-md px-3 py-2 text-sm transition-colors ${
                                                     currentPath === `/${c.slug}`
                                                         ? 'bg-paper-edge text-forest font-semibold'
-                                                        : 'hover:bg-paper-edge hover:text-forest'
+                                                        : 'text-ink-soft hover:bg-paper-edge/70 hover:text-forest'
                                                 }`}
                                             >
                                                 {c.name}
@@ -121,7 +258,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                 aria-current={currentPath === '/galleries' ? 'page' : undefined}
                                 className={navigationLinkClass('/galleries')}
                             >
-                                Photos
+                                Photo galleries
                             </Link>
                         </li>
                         <li>
@@ -161,7 +298,12 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                             </Link>
                         </li>
                     </ul>
-                    <form onSubmit={search} role="search" className="flex shrink-0 sm:max-w-md lg:w-72">
+                    <form
+                        onSubmit={search}
+                        role="search"
+                        aria-label="Search stories"
+                        className="border-paper-edge focus-within:border-forest/40 focus-within:ring-forest/10 flex shrink-0 overflow-hidden rounded-full border bg-white shadow-sm transition-[border-color,box-shadow] focus-within:ring-2 lg:w-64"
+                    >
                         <label htmlFor="site-search" className="sr-only">
                             Search stories
                         </label>
@@ -170,13 +312,14 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Search stories"
-                            className="border-paper-edge focus:border-forest focus:ring-forest/10 min-w-0 flex-1 rounded-l-full border bg-white px-4 py-2 text-sm transition outline-none focus:ring-2"
+                            className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
                         />
                         <button
                             type="submit"
-                            className="bg-forest hover:bg-forest-deep rounded-r-full px-4 py-2 font-sans text-xs font-semibold tracking-wide text-white transition-colors"
+                            aria-label="Search stories"
+                            className="bg-forest hover:bg-forest-deep flex shrink-0 items-center justify-center px-4 text-white transition-colors"
                         >
-                            Search
+                            <Search aria-hidden="true" className="size-4" />
                         </button>
                     </form>
                 </div>

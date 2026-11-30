@@ -1,7 +1,7 @@
 export const statusLabels: Record<string, string> = {
     draft: 'Draft',
     submitted: 'Submitted',
-    category_approved: 'Category approved',
+    category_approved: 'Section approved',
     in_review: 'In review',
     revision_requested: 'Revision requested',
     resubmitted: 'Resubmitted',

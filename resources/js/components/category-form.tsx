@@ -5,7 +5,15 @@ import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export type CategoryData = { id: number; name: string; slug: string; description: string | null; sort_order: number; is_active: boolean; show_in_nav: boolean };
+export type CategoryData = {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    sort_order: number;
+    is_active: boolean;
+    show_in_nav: boolean;
+};
 
 type FormData = { name: string; description: string; sort_order: number; is_active: boolean; show_in_nav: boolean };
 
@@ -34,12 +42,26 @@ export default function CategoryForm({ category }: { category?: CategoryData }) 
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="description">Description (shown on the section page)</Label>
-                <textarea id="description" value={data.description} onChange={(e) => setData('description', e.target.value)} rows={3} maxLength={500} className="border-input bg-background rounded-md border p-2 text-sm" />
+                <textarea
+                    id="description"
+                    value={data.description}
+                    onChange={(e) => setData('description', e.target.value)}
+                    rows={3}
+                    maxLength={500}
+                    className="border-input bg-background rounded-md border p-2 text-sm"
+                />
                 <InputError message={errors.description} />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="sort_order">Menu order (lower comes first)</Label>
-                <Input id="sort_order" type="number" min={0} max={999} value={data.sort_order} onChange={(e) => setData('sort_order', Number(e.target.value))} />
+                <Input
+                    id="sort_order"
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={data.sort_order}
+                    onChange={(e) => setData('sort_order', Number(e.target.value))}
+                />
                 <InputError message={errors.sort_order} />
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -52,7 +74,7 @@ export default function CategoryForm({ category }: { category?: CategoryData }) 
             </label>
             <div>
                 <Button type="submit" disabled={processing}>
-                    {category ? 'Save changes' : 'Create category'}
+                    {category ? 'Save changes' : 'Create section'}
                 </Button>
             </div>
         </form>

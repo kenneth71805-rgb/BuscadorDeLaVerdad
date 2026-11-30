@@ -12,7 +12,7 @@ type Props = {
     needsAttention: { id: number; title: string; category: string; status: string; updated_at: string | null }[];
 };
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'My category', href: '/category' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'My sections', href: '/category' }];
 
 export default function Dashboard({ deadlines, categories, byStatus, needsAttention }: Props) {
     const focus = ['draft', 'submitted', 'revision_requested', 'approved', 'published'];
@@ -20,15 +20,15 @@ export default function Dashboard({ deadlines, categories, byStatus, needsAttent
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="My category" />
+            <Head title="My sections" />
             <div className="flex flex-col gap-6 p-4">
                 <div>
                     <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Your newsroom</p>
-                    <h1 className="mt-1">My category</h1>
+                    <h1 className="mt-1">My sections</h1>
                     {categories.length === 0 ? (
-                        <p className="text-muted-foreground mt-2 text-sm">You have not been assigned to a category yet. Please ask an Admin.</p>
+                        <p className="text-muted-foreground mt-2 text-sm">You have not been assigned to a section yet. Please ask an Admin.</p>
                     ) : (
-                        <p className="text-muted-foreground mt-2 text-sm">Your categories: {categories.map((c) => c.name).join(', ')}</p>
+                        <p className="text-muted-foreground mt-2 text-sm">Your sections: {categories.map((c) => c.name).join(', ')}</p>
                     )}
                 </div>
 

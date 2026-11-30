@@ -38,7 +38,7 @@ class StaffRequest extends FormRequest
         return [
             function (Validator $validator) {
                 if ($this->input('role') === Role::CategoryHead->value && empty($this->input('category_ids'))) {
-                    $validator->errors()->add('category_ids', 'A Head of Category needs at least one category.');
+                    $validator->errors()->add('category_ids', 'A Section Head needs at least one section.');
                 }
             },
         ];
