@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Category;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ArticleRequest extends FormRequest
 {
@@ -31,6 +32,9 @@ class ArticleRequest extends FormRequest
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'lead_photo' => ['nullable', 'file', 'max:8192'],
             'lead_photo_alt' => ['required_with:lead_photo', 'nullable', 'string', 'max:300'],
+            'lead_photo_credit' => ['nullable', 'string', 'max:150'],
+            'lead_photo_credit_type' => ['nullable', Rule::in(['photo_source', 'graphics_by', 'illustration_by', 'other'])],
+            'lead_photo_credit_custom_label' => ['nullable', 'required_if:lead_photo_credit_type,other', 'string', 'max:75'],
             'remove_lead_photo' => ['nullable', 'boolean'],
         ];
     }

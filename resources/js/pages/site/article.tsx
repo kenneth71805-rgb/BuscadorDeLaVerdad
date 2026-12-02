@@ -5,7 +5,15 @@ type Props = {
     nav: NavCategory[];
     article: Card & {
         paragraphs: string[];
-        lead: { url: string; alt: string; caption: string | null; credit: string | null; width: number; height: number } | null;
+        lead: {
+            url: string;
+            alt: string;
+            caption: string | null;
+            credit: string | null;
+            credit_attribution: string | null;
+            width: number;
+            height: number;
+        } | null;
         corrected_at: string | null;
         corrections: { note: string; at: string | null }[];
     };
@@ -57,9 +65,10 @@ export default function Article({ nav, article, related }: Props) {
                                 className="block h-auto w-full object-cover"
                             />
                         </div>
-                        {(article.lead.caption || article.lead.credit) && (
+                        {(article.lead.caption || article.lead.credit_attribution) && (
                             <figcaption className="text-ink-soft px-1 font-sans text-xs leading-relaxed sm:text-sm">
-                                {article.lead.caption} {article.lead.credit && <span className="italic">Photo: {article.lead.credit}</span>}
+                                {article.lead.caption}{' '}
+                                {article.lead.credit_attribution && <span className="italic">{article.lead.credit_attribution}</span>}
                             </figcaption>
                         )}
                     </figure>

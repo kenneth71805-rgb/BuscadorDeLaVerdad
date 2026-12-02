@@ -34,6 +34,21 @@ class Media extends Model
         return "{$this->path}/{$variant}.jpg";
     }
 
+    public function creditAttribution(): ?string
+    {
+        if (blank($this->credit)) {
+            return null;
+        }
+
+        if (blank($this->credit_label)) {
+            return "Photo: {$this->credit}";
+        }
+
+        return in_array($this->credit_label, ['Graphics by', 'Illustration by'], true)
+            ? "{$this->credit_label} {$this->credit}"
+            : "{$this->credit_label}: {$this->credit}";
+    }
+
     public function inUse(): bool
     {
         return Article::withTrashed()->where('lead_media_id', $this->id)->exists()

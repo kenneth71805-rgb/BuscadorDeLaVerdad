@@ -11,7 +11,7 @@ export default function Edit({
 }: {
     article: ArticleDraft;
     categories: { id: number; name: string }[];
-    leadPhoto: { url: string; alt: string } | null;
+    leadPhoto: { url: string; alt: string; credit_attribution: string | null } | null;
     hasLeadPhoto: boolean;
 }) {
     const breadcrumbs: BreadcrumbItem[] = [

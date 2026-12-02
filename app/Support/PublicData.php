@@ -37,7 +37,15 @@ class PublicData
         $m = $a->leadMedia;
 
         return $m && $m->is_public
-            ? ['url' => $m->url($variant), 'alt' => $m->alt, 'caption' => $m->caption, 'credit' => $m->credit, 'width' => $m->width, 'height' => $m->height]
+            ? [
+                'url' => $m->url($variant),
+                'alt' => $m->alt,
+                'caption' => $m->caption,
+                'credit' => $m->credit,
+                'credit_attribution' => $m->creditAttribution(),
+                'width' => $m->width,
+                'height' => $m->height,
+            ]
             : null;
     }
 }

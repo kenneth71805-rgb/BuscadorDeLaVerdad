@@ -15,6 +15,7 @@ type Item = {
     alt: string;
     caption: string | null;
     credit: string | null;
+    credit_attribution: string | null;
     is_public: boolean;
     uploader: string;
     width: number;
@@ -59,7 +60,7 @@ function Card({ item }: { item: Item }) {
             </p>
             <p className="text-muted-foreground text-xs leading-relaxed">
                 {item.uploader} · {item.width}×{item.height}
-                {item.credit ? ` · Photo: ${item.credit}` : ''}
+                {item.credit_attribution ? ` · ${item.credit_attribution}` : ''}
             </p>
             {item.caption && <p className="text-xs italic">{item.caption}</p>}
 

@@ -25,6 +25,7 @@ class MediaController extends Controller
             ->latest('id')->paginate(24)->withQueryString()
             ->through(fn (Media $m) => [
                 'id' => $m->id, 'url' => $m->url('thumb'), 'alt' => $m->alt, 'caption' => $m->caption, 'credit' => $m->credit,
+                'credit_attribution' => $m->creditAttribution(),
                 'is_public' => $m->is_public, 'uploader' => $m->uploader->name, 'width' => $m->width, 'height' => $m->height,
                 'can_edit' => $user->can('update', $m), 'can_delete' => $user->can('delete', $m), 'can_release' => $user->can('release', $m),
             ]);

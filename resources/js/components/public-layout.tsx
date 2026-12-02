@@ -17,7 +17,15 @@ export type Card = {
     published_at: string | null;
     minutes: number;
     url: string;
-    image: { url: string; alt: string; caption: string | null; credit: string | null; width: number; height: number } | null;
+    image: {
+        url: string;
+        alt: string;
+        caption: string | null;
+        credit: string | null;
+        credit_attribution: string | null;
+        width: number;
+        height: number;
+    } | null;
 };
 
 export function formatDate(iso: string | null): string {

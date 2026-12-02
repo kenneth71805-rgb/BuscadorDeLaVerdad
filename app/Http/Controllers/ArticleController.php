@@ -146,6 +146,7 @@ class ArticleController extends Controller
             'lead' => $article->leadMedia ? [
                 'id' => $article->leadMedia->id, 'url' => $article->leadMedia->url('large'), 'alt' => $article->leadMedia->alt,
                 'caption' => $article->leadMedia->caption, 'credit' => $article->leadMedia->credit,
+                'credit_attribution' => $article->leadMedia->creditAttribution(),
                 'is_public' => $article->leadMedia->is_public, 'can_release' => $user->can('release', $article->leadMedia),
             ] : null,
             'can_edit' => $user->can('update', $article),
@@ -187,7 +188,11 @@ class ArticleController extends Controller
             'article' => $article->only(['id', 'title', 'subtitle', 'body', 'category_id']),
             'categories' => $this->writableCategories($request),
             'leadPhoto' => $article->leadMedia && Gate::forUser($request->user())->allows('view', $article->leadMedia)
-                ? ['url' => $article->leadMedia->url('medium'), 'alt' => $article->leadMedia->alt]
+                ? [
+                    'url' => $article->leadMedia->url('medium'),
+                    'alt' => $article->leadMedia->alt,
+                    'credit_attribution' => $article->leadMedia->creditAttribution(),
+                ]
                 : null,
             'hasLeadPhoto' => $article->lead_media_id !== null,
         ]);
@@ -318,10 +323,21 @@ class ArticleController extends Controller
     {
         if ($request->hasFile('lead_photo')) {
             try {
+                $credit = trim((string) $request->validated('lead_photo_credit'));
+                $creditType = $request->validated('lead_photo_credit_type') ?? 'photo_source';
+                $creditLabel = match ($creditType) {
+                    'graphics_by' => 'Graphics by',
+                    'illustration_by' => 'Illustration by',
+                    'other' => trim((string) $request->validated('lead_photo_credit_custom_label')),
+                    default => 'Photo Source',
+                };
+
                 $leadPhoto = $store->store(
                     $request->file('lead_photo'),
                     $request->user(),
                     $request->validated('lead_photo_alt'),
+                    credit: $credit !== '' ? $credit : null,
+                    creditLabel: $credit !== '' ? $creditLabel : null,
                 );
             } catch (InvalidImage $exception) {
                 throw ValidationException::withMessages(['lead_photo' => $exception->getMessage()]);

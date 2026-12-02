@@ -37,7 +37,8 @@ class GalleryController extends Controller
         // Only photos an editor approved for public release; the rest are invisible here.
         $photos = $gallery->items()->where('media.is_public', true)->get()
             ->map(fn (Media $m) => ['id' => $m->id, 'url' => $m->url('large'), 'thumb' => $m->url('medium'), 'alt' => $m->alt,
-                'caption' => $m->caption, 'credit' => $m->credit, 'width' => $m->width, 'height' => $m->height]);
+                'caption' => $m->caption, 'credit' => $m->credit, 'credit_attribution' => $m->creditAttribution(),
+                'width' => $m->width, 'height' => $m->height]);
 
         abort_if($photos->isEmpty(), 404);
 

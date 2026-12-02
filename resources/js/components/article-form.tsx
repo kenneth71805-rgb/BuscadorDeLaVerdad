@@ -15,8 +15,18 @@ type FormData = {
     category_id: number | '';
     lead_photo: File | null;
     lead_photo_alt: string;
+    lead_photo_credit: string;
+    lead_photo_credit_type: 'photo_source' | 'graphics_by' | 'illustration_by' | 'other';
+    lead_photo_credit_custom_label: string;
     remove_lead_photo: boolean;
 };
+
+const leadPhotoCreditTypes = [
+    { value: 'photo_source', label: 'Photo Source' },
+    { value: 'graphics_by', label: 'Graphics by' },
+    { value: 'illustration_by', label: 'Illustration by' },
+    { value: 'other', label: 'Other' },
+] as const;
 
 export default function ArticleForm({
     article,
@@ -26,7 +36,7 @@ export default function ArticleForm({
 }: {
     article?: ArticleDraft;
     categories: { id: number; name: string }[];
-    leadPhoto?: { url: string; alt: string } | null;
+    leadPhoto?: { url: string; alt: string; credit_attribution: string | null } | null;
     hasLeadPhoto?: boolean;
 }) {
     const { data, setData, post, put, processing, errors } = useForm<FormData>({
@@ -36,6 +46,9 @@ export default function ArticleForm({
         category_id: article?.category_id ?? (categories.length === 1 ? categories[0].id : ''),
         lead_photo: null,
         lead_photo_alt: '',
+        lead_photo_credit: '',
+        lead_photo_credit_type: 'photo_source',
+        lead_photo_credit_custom_label: '',
         remove_lead_photo: false,
     });
     const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
@@ -177,6 +190,9 @@ export default function ArticleForm({
                                     setData('remove_lead_photo', false);
                                 } else {
                                     setData('lead_photo_alt', '');
+                                    setData('lead_photo_credit', '');
+                                    setData('lead_photo_credit_type', 'photo_source');
+                                    setData('lead_photo_credit_custom_label', '');
                                 }
                             }}
                             className="file:bg-primary file:text-primary-foreground h-auto cursor-pointer border-dashed py-3 file:mr-3 file:rounded-lg file:px-3 file:py-2 file:text-xs file:font-semibold"
@@ -206,12 +222,57 @@ export default function ArticleForm({
                                             placeholder="Describe what is shown in the photo"
                                         />
                                         <InputError message={errors.lead_photo_alt} />
+                                        <Label htmlFor="lead_photo_credit_type">Credit type</Label>
+                                        <select
+                                            id="lead_photo_credit_type"
+                                            value={data.lead_photo_credit_type}
+                                            onChange={(event) => {
+                                                const type =
+                                                    leadPhotoCreditTypes.find((option) => option.value === event.target.value)?.value ??
+                                                    'photo_source';
+                                                setData('lead_photo_credit_type', type);
+                                            }}
+                                            className="border-input bg-background h-11 rounded-xl border px-3.5 text-sm"
+                                        >
+                                            {leadPhotoCreditTypes.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.lead_photo_credit_type} />
+                                        {data.lead_photo_credit_type === 'other' && (
+                                            <>
+                                                <Label htmlFor="lead_photo_credit_custom_label">Custom credit label</Label>
+                                                <Input
+                                                    id="lead_photo_credit_custom_label"
+                                                    value={data.lead_photo_credit_custom_label}
+                                                    onChange={(event) => setData('lead_photo_credit_custom_label', event.target.value)}
+                                                    maxLength={75}
+                                                    required
+                                                    placeholder="e.g. Courtesy of"
+                                                />
+                                                <InputError message={errors.lead_photo_credit_custom_label} />
+                                            </>
+                                        )}
+                                        <Label htmlFor="lead_photo_credit">Person or source to credit</Label>
+                                        <Input
+                                            id="lead_photo_credit"
+                                            value={data.lead_photo_credit}
+                                            onChange={(event) => setData('lead_photo_credit', event.target.value)}
+                                            maxLength={150}
+                                            placeholder="Name, organization, or source"
+                                        />
+                                        <InputError message={errors.lead_photo_credit} />
                                     </>
                                 ) : (
                                     <p className="text-muted-foreground text-sm">
                                         {hasLeadPhoto ? 'Current lead photo' : ''}
                                         {leadPhoto?.alt ? ` — ${leadPhoto.alt}` : ''}
                                     </p>
+                                )}
+                                {!data.lead_photo && leadPhoto?.credit_attribution && (
+                                    <p className="text-muted-foreground text-sm">{leadPhoto.credit_attribution}</p>
                                 )}
                             </div>
                         </div>

@@ -4,7 +4,17 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Expand } from 'lucide-react';
 import { useState } from 'react';
 
-type Photo = { id: number; url: string; thumb: string; alt: string; caption: string | null; credit: string | null; width: number; height: number };
+type Photo = {
+    id: number;
+    url: string;
+    thumb: string;
+    alt: string;
+    caption: string | null;
+    credit: string | null;
+    credit_attribution: string | null;
+    width: number;
+    height: number;
+};
 type Props = { nav: NavCategory[]; gallery: { title: string; description: string | null; published_at: string | null }; photos: Photo[] };
 
 export default function Gallery({ nav, gallery, photos }: Props) {
@@ -60,10 +70,10 @@ export default function Gallery({ nav, gallery, photos }: Props) {
                                 View photo
                             </span>
                         </button>
-                        {(p.caption || p.credit) && (
+                        {(p.caption || p.credit_attribution) && (
                             <figcaption className="p-4">
                                 {p.caption && <p className="text-ink text-sm leading-6">{p.caption}</p>}
-                                {p.credit && <p className="text-ink-soft mt-2 font-sans text-xs italic">Photo: {p.credit}</p>}
+                                {p.credit_attribution && <p className="text-ink-soft mt-2 font-sans text-xs italic">{p.credit_attribution}</p>}
                             </figcaption>
                         )}
                     </figure>
@@ -76,7 +86,7 @@ export default function Gallery({ nav, gallery, photos }: Props) {
                             <DialogTitle className="sr-only">Photo: {selectedPhoto.alt}</DialogTitle>
                             <DialogDescription className="sr-only">
                                 {selectedPhoto.caption || selectedPhoto.alt}
-                                {selectedPhoto.credit ? ` Photo by ${selectedPhoto.credit}.` : ''}
+                                {selectedPhoto.credit_attribution ? ` ${selectedPhoto.credit_attribution}.` : ''}
                             </DialogDescription>
                             <img
                                 src={selectedPhoto.url}
@@ -85,11 +95,11 @@ export default function Gallery({ nav, gallery, photos }: Props) {
                                 height={selectedPhoto.height}
                                 className="max-h-[85vh] max-w-full rounded-lg object-contain"
                             />
-                            {(selectedPhoto.caption || selectedPhoto.credit) && (
+                            {(selectedPhoto.caption || selectedPhoto.credit_attribution) && (
                                 <p className="px-2 pt-2 text-center text-sm text-white/85">
                                     {selectedPhoto.caption}
-                                    {selectedPhoto.caption && selectedPhoto.credit ? ' · ' : ''}
-                                    {selectedPhoto.credit && `Photo: ${selectedPhoto.credit}`}
+                                    {selectedPhoto.caption && selectedPhoto.credit_attribution ? ' · ' : ''}
+                                    {selectedPhoto.credit_attribution}
                                 </p>
                             )}
                         </>

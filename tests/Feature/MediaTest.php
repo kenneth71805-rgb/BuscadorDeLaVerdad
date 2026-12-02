@@ -158,6 +158,83 @@ it('lets an article author upload a private lead photo directly with the article
     Storage::disk('local')->assertExists($photo->filePath('medium'));
 });
 
+it('saves and displays the selected lead photo credit label', function (
+    string $creditType,
+    string $credit,
+    ?string $customLabel,
+    string $expectedLabel,
+    string $expectedAttribution,
+) {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+
+    $this->actingAs($head)->post('/articles', [
+        'title' => 'Fair opens',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+        'lead_photo' => UploadedFile::fake()->image('fair.jpg', 1200, 800),
+        'lead_photo_alt' => 'Students watching the opening parade',
+        'lead_photo_credit' => $credit,
+        'lead_photo_credit_type' => $creditType,
+        'lead_photo_credit_custom_label' => $customLabel,
+    ])->assertRedirect();
+
+    $article = Article::firstOrFail();
+    $photo = $article->leadMedia;
+    expect($photo->credit)->toBe($credit)
+        ->and($photo->credit_label)->toBe($expectedLabel)
+        ->and($photo->creditAttribution())->toBe($expectedAttribution);
+
+    $this->actingAs($head)->get("/articles/{$article->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('lead.credit_attribution', $expectedAttribution));
+})->with([
+    'photo source' => ['photo_source', 'KLD Archives', null, 'Photo Source', 'Photo Source: KLD Archives'],
+    'graphics' => ['graphics_by', 'The Art Desk', null, 'Graphics by', 'Graphics by The Art Desk'],
+    'illustration' => ['illustration_by', 'Ana Cruz', null, 'Illustration by', 'Illustration by Ana Cruz'],
+    'other' => ['other', 'Student Publication', 'Courtesy of', 'Courtesy of', 'Courtesy of: Student Publication'],
+]);
+
+it('shows typed lead photo credits on public article pages', function () {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+    $photo = app(MediaStore::class)->store(
+        UploadedFile::fake()->image('fair.jpg', 1200, 800),
+        $head,
+        'Students watching the opening parade',
+        credit: 'The Art Desk',
+        public: true,
+        creditLabel: 'Graphics by',
+    );
+    $article = articleWithPhoto($cat, $head, $photo, 'published');
+
+    $this->get("/{$cat->slug}/{$article->slug}")
+        ->assertInertia(fn (Assert $page) => $page->where('article.lead.credit_attribution', 'Graphics by The Art Desk'));
+});
+
+it('requires a custom label for other lead photo credits and rejects unknown credit types', function () {
+    $cat = Category::factory()->create();
+    $head = mediaHead($cat);
+    $payload = [
+        'title' => 'Fair opens',
+        'body' => 'The fair opened on Monday with a parade and student performances.',
+        'category_id' => $cat->id,
+        'lead_photo' => UploadedFile::fake()->image('fair.jpg', 1200, 800),
+        'lead_photo_alt' => 'Students watching the opening parade',
+    ];
+
+    $this->actingAs($head)->post('/articles', $payload + [
+        'lead_photo_credit_type' => 'other',
+        'lead_photo_credit' => 'Student Publication',
+    ])->assertSessionHasErrors('lead_photo_credit_custom_label');
+
+    $this->actingAs($head)->post('/articles', $payload + [
+        'lead_photo_credit_type' => 'unknown',
+        'lead_photo_credit' => 'Student Publication',
+    ])->assertSessionHasErrors('lead_photo_credit_type');
+
+    expect(Article::count())->toBe(0)->and(Media::count())->toBe(0);
+});
+
 it('rejects invalid direct lead photo uploads without creating an article or media record', function () {
     $cat = Category::factory()->create();
     $head = mediaHead($cat);

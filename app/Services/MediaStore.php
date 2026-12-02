@@ -16,8 +16,15 @@ class MediaStore
     public const DISK = 'local';
 
     /** @throws InvalidImage */
-    public function store(UploadedFile $file, User $uploader, string $alt, ?string $caption = null, ?string $credit = null, bool $public = false): Media
-    {
+    public function store(
+        UploadedFile $file,
+        User $uploader,
+        string $alt,
+        ?string $caption = null,
+        ?string $credit = null,
+        bool $public = false,
+        ?string $creditLabel = null,
+    ): Media {
         $result = ImageVariants::make($file->getRealPath()); // validates by content; the client's file name is never used
 
         $dir = 'media/'.now()->format('Y/m').'/'.Str::ulid();
@@ -36,6 +43,7 @@ class MediaStore
             'alt' => $alt,
             'caption' => $caption,
             'credit' => $credit,
+            'credit_label' => $creditLabel,
             'is_public' => $public,
             'released_at' => $public ? now() : null,
             'released_by' => $public ? $uploader->id : null,
