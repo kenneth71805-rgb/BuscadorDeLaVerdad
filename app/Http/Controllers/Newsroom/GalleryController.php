@@ -16,11 +16,15 @@ class GalleryController extends Controller
     public function index()
     {
         return Inertia::render('newsroom/galleries/index', [
-            'galleries' => Gallery::withCount(['items', 'items as public_items_count' => fn ($q) => $q->where('media.is_public', true)])
+            'galleries' => Gallery::with(['items:id,alt'])
+                ->withCount(['items', 'items as public_items_count' => fn ($q) => $q->where('media.is_public', true)])
                 ->latest('id')->get()->map(fn (Gallery $g) => [
                     'id' => $g->id, 'title' => $g->title, 'slug' => $g->slug, 'status' => $g->status,
                     'items' => $g->items_count, 'public_items' => $g->public_items_count,
+                    'cover_url' => $g->items->first()?->url('thumb'),
+                    'cover_alt' => $g->items->first()?->alt,
                     'archived_at' => $g->archived_at?->toIso8601String(),
+                    'public_url' => $g->status === 'published' && ! $g->archived_at ? route('site.gallery', $g->slug, false) : null,
                 ]),
         ]);
     }

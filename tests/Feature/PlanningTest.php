@@ -118,7 +118,7 @@ it('builds the calendar from real records, scoped to what each person may see', 
     $this->get('/calendar')->assertRedirect('/login'); // guest first: actingAs would otherwise stay signed in
 
     $this->actingAs($editor)->get('/calendar?month=2026-03')->assertInertia(fn (Assert $p) => $p
-        ->component('calendar/index')->where('label', 'March 2026')->where('prev', '2026-02')->where('next', '2026-04')->has('days', 4));
+        ->component('calendar/index')->where('label', 'March 2026')->where('prev', '2026-02')->where('next', '2026-04')->has('days', 3));
     $this->actingAs($head)->get('/calendar?month=2026-03')->assertInertia(fn (Assert $p) => $p->has('days', 2));
     $this->actingAs($head)->get('/calendar?month=garbage')->assertOk();
 });
@@ -242,7 +242,7 @@ it('imports public Philippine and Dasmariñas holidays idempotently as public ev
     expect($national->is_public)->toBeTrue()
         ->and($national->location)->toBe('Philippines')
         ->and($national->created_by)->toBe($admin->id);
-    expect($local->starts_at->toDateString())->toBe('2026-11-26')
+    expect($local->starts_at->copy()->timezone(config('app.display_timezone'))->toDateString())->toBe('2026-11-26')
         ->and($local->location)->toBe('Dasmariñas City, Cavite')
         ->and($local->is_public)->toBeTrue();
     expect(CalendarEvent::count())->toBe(2);

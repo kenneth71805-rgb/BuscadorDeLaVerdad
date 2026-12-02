@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
@@ -79,8 +80,9 @@ class PublicHolidayImporter
             $skipped = 0;
 
             foreach ($events as $holiday) {
+                $day = Carbon::createFromFormat('!Y-m-d', $holiday['date'], config('app.display_timezone'));
                 $alreadyExists = CalendarEvent::query()
-                    ->whereDate('starts_at', $holiday['date'])
+                    ->whereBetween('starts_at', [$day->copy()->utc(), $day->copy()->endOfDay()->utc()])
                     ->where('title', $holiday['title'])
                     ->exists();
 
@@ -93,10 +95,11 @@ class PublicHolidayImporter
                 $event = new CalendarEvent([
                     'title' => $holiday['title'],
                     'description' => $holiday['description'],
-                    'starts_at' => $holiday['date'].' 00:00:00',
+                    'starts_at' => $day->utc(),
                     'location' => $holiday['location'],
                 ]);
                 $event->created_by = $actor->id;
+                $event->is_all_day = true;
                 $event->is_public = true;
                 $event->save();
 

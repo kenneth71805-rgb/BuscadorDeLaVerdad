@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { formatWhen, statusLabels } from '@/lib/status';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FormEventHandler, useState } from 'react';
 
 type Action = { to: string; label: string; needs_reason: boolean; needs_schedule: boolean; danger: boolean };
 
@@ -26,15 +26,36 @@ type Props = {
     can_correct: boolean;
     pending_correction: { id: number } | null;
     corrections: { id: number; version: number; status: string; at: string | null }[];
+    comments: { id: number; body: string; author: string; at: string | null }[];
+    draft_snapshots: { id: number; title: string; actor: string; at: string | null }[];
     actions: Action[];
     history: { id: number; from: string | null; to: string; actor: string; reason: string | null; at: string | null }[];
 };
 
-export default function Show({ article, lead, can_edit, can_correct, pending_correction, corrections, actions, history }: Props) {
+export default function Show({
+    article,
+    lead,
+    can_edit,
+    can_correct,
+    pending_correction,
+    corrections,
+    comments,
+    draft_snapshots,
+    actions,
+    history,
+}: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [reason, setReason] = useState('');
     const [scheduledFor, setScheduledFor] = useState('');
     const [busy, setBusy] = useState(false);
+    const {
+        data: commentData,
+        setData: setCommentData,
+        post: postComment,
+        reset: resetComment,
+        processing: commentProcessing,
+        errors: commentErrors,
+    } = useForm({ body: '' });
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Articles', href: '/articles' },
@@ -59,6 +80,13 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
 
     const needsReason = actions.some((a) => a.needs_reason);
     const needsSchedule = actions.some((a) => a.needs_schedule);
+    const submitComment: FormEventHandler = (event) => {
+        event.preventDefault();
+        postComment(route('articles.comments.store', article.id), {
+            preserveScroll: true,
+            onSuccess: () => resetComment(),
+        });
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -101,6 +129,44 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                             </p>
                         ))}
                     </div>
+                    <section aria-labelledby="comments-h" className="mt-10 max-w-[68ch] border-t pt-6">
+                        <h2 id="comments-h" className="font-display text-xl font-semibold">
+                            Internal comments
+                        </h2>
+                        <p className="text-muted-foreground mt-1 text-sm">Visible only to staff who can access this article.</p>
+                        {comments.length === 0 ? (
+                            <p className="text-muted-foreground mt-4 text-sm">No comments yet.</p>
+                        ) : (
+                            <ol className="mt-4 divide-y">
+                                {comments.map((comment) => (
+                                    <li key={comment.id} className="py-3">
+                                        <p className="text-sm whitespace-pre-wrap">{comment.body}</p>
+                                        <p className="text-muted-foreground mt-2 text-xs">
+                                            {comment.author} · {formatWhen(comment.at)}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                        <form onSubmit={submitComment} className="mt-5 grid gap-2">
+                            <label htmlFor="internal-comment" className="text-sm font-medium">
+                                Add a comment
+                            </label>
+                            <textarea
+                                id="internal-comment"
+                                value={commentData.body}
+                                onChange={(event) => setCommentData('body', event.target.value)}
+                                rows={4}
+                                maxLength={2000}
+                                required
+                                className="border-input bg-background rounded-md border p-2 text-sm"
+                            />
+                            <InputError message={commentErrors.body} />
+                            <Button type="submit" className="w-fit" disabled={commentProcessing}>
+                                Add internal comment
+                            </Button>
+                        </form>
+                    </section>
                 </article>
 
                 <aside className="flex flex-col gap-6">
@@ -198,6 +264,41 @@ export default function Show({ article, lead, can_edit, can_correct, pending_cor
                                     </li>
                                 ))}
                             </ul>
+                        </section>
+                    )}
+
+                    {draft_snapshots.length > 0 && (
+                        <section aria-labelledby="drafts-h">
+                            <h2 id="drafts-h" className="mb-2 text-lg font-semibold">
+                                Draft versions
+                            </h2>
+                            <ol className="divide-y text-sm">
+                                {draft_snapshots.map((snapshot) => (
+                                    <li key={snapshot.id} className="py-2">
+                                        <p className="font-medium">{snapshot.title}</p>
+                                        <p className="text-muted-foreground mt-1 text-xs">
+                                            Saved by {snapshot.actor} · {formatWhen(snapshot.at)}
+                                        </p>
+                                        {can_edit && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="mt-2"
+                                                onClick={() =>
+                                                    router.post(
+                                                        route('articles.draft-snapshots.restore', [article.id, snapshot.id]),
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Restore this version
+                                            </Button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ol>
                         </section>
                     )}
 

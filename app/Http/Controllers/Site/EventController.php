@@ -15,17 +15,19 @@ class EventController extends Controller
     public function __invoke(Request $request)
     {
         $requestedMonth = (string) $request->query('month', '');
+        $timezone = config('app.display_timezone');
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $requestedMonth)
-            ? Carbon::createFromFormat('!Y-m', $requestedMonth)
-            : now()->startOfMonth();
-        $monthStart = $month->copy()->startOfMonth();
-        $monthEnd = $month->copy()->endOfMonth();
+            ? Carbon::createFromFormat('!Y-m', $requestedMonth, $timezone)
+            : now($timezone)->startOfMonth();
+        $monthStart = $month->copy()->startOfMonth()->utc();
+        $monthEnd = $month->copy()->endOfMonth()->utc();
 
         return Inertia::render('site/events', [
             'meta' => Seo::page('Events', 'Upcoming campus events covered by Los Sueños.', Seo::paged('/events')),
             'nav' => PublicData::nav(),
             'month' => $month->format('Y-m'),
             'monthLabel' => $month->format('F Y'),
+            'displayTimezone' => $timezone,
             'previousMonth' => $month->copy()->subMonth()->format('Y-m'),
             'nextMonth' => $month->copy()->addMonth()->format('Y-m'),
             'calendarEvents' => CalendarEvent::query()
@@ -33,13 +35,14 @@ class EventController extends Controller
                 ->where('is_public', true)
                 ->whereBetween('starts_at', [$monthStart, $monthEnd])
                 ->orderBy('starts_at')
-                ->get(['title', 'starts_at'])
+                ->get(['title', 'starts_at', 'is_all_day'])
                 ->map(fn (CalendarEvent $event) => [
                     'title' => $event->title,
-                    'date' => $event->starts_at->toDateString(),
+                    'date' => $event->starts_at->timezone($timezone)->toDateString(),
+                    'is_all_day' => $event->is_all_day,
                 ]),
             'events' => CalendarEvent::with('category:id,name')->whereNull('archived_at')->where('is_public', true)
-                ->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->paginate(10)
+                ->where('starts_at', '>=', now($timezone)->startOfDay()->utc())->orderBy('starts_at')->paginate(10)
                 ->through(fn (CalendarEvent $e) => self::card($e)),
         ]);
     }
@@ -50,7 +53,7 @@ class EventController extends Controller
         return [
             'title' => $e->title, 'description' => $e->description, 'location' => $e->location,
             'starts_at' => $e->starts_at->toIso8601String(), 'ends_at' => $e->ends_at?->toIso8601String(),
-            'category' => $e->category?->name,
+            'category' => $e->category?->name, 'is_all_day' => $e->is_all_day,
         ];
     }
 }

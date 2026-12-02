@@ -90,7 +90,15 @@ Add one line with `crontab -e -u www-data`:
 
 Check it works: schedule a story for two minutes ahead and see that it goes live. No queue worker is needed.
 
-## 5. After the first install: check these by hand
+For local development, `composer run dev` also starts `schedule:work`. The production cron entry above is still required on the server.
+
+## 5. Staff security and mail
+
+Staff can enable TOTP two-factor authentication in Settings → Security. Enable it before launch and make sure staff have an authenticator
+app available. Workflow notification emails stay disabled unless `WORKFLOW_EMAIL_NOTIFICATIONS=true`; configure and test the mail transport
+and staff email addresses before turning that flag on.
+
+## 6. After the first install: check these by hand
 
 1. The home page loads over HTTPS and `http://` redirects to `https://`.
 2. Log in as the Admin. Create an Editor-in-Chief and a Head of Category (with a category). Log in as each.
@@ -103,7 +111,7 @@ Check it works: schedule a story for two minutes ahead and see that it goes live
 9. Open `https://YOUR-DOMAIN/sitemap.xml` and `/robots.txt`. Paste a story link into Facebook's Sharing Debugger to see the preview.
 10. Turn on the stricter settings in [SECURITY.md](SECURITY.md).
 
-## 6. Updating the site
+## 7. Updating the site
 
 ```
 cd /var/www/lossuenos
@@ -119,7 +127,7 @@ php artisan up
 
 Then repeat checks 1 to 3 from section 5. Test every update on staging first.
 
-## 7. Rolling back
+## 8. Rolling back
 
 If an update goes wrong:
 
@@ -128,12 +136,12 @@ If an update goes wrong:
 3. **If the update changed the database**, restore the backup you took in step 1 of the update (see [BACKUP_RECOVERY.md](BACKUP_RECOVERY.md)). Do not rely on `migrate:rollback`: not every migration can be undone safely.
 4. Clear and rebuild caches (`php artisan config:cache && php artisan route:cache && php artisan view:cache`), then `php artisan up`.
 
-## 8. A staging server
+## 9. A staging server
 
 Use the same steps with a different domain, database and `.env` (`APP_ENV=staging`). Protect it with a password at the web-server level
 (HTTP basic authentication) so search engines and strangers cannot reach it, and use test accounts and fake content only.
 
-## 9. Keeping it healthy
+## 10. Keeping it healthy
 
 - `/up` returns a simple "healthy" answer; point an uptime monitor (for example UptimeRobot) at it.
 - Logs are in `storage/logs/`. Check them after each update.

@@ -28,7 +28,8 @@ php artisan staff:create-admin you@example.com "Your Name"
 composer run dev
 ```
 
-In a second terminal run `php artisan schedule:work` (scheduled publishing, reminders, nightly backup and data clean-up).
+`composer run dev` starts the web server, queue worker, Vite, logs and Laravel scheduler. The scheduler runs scheduled publishing,
+reminders, nightly backups and the existing one-week retention task.
 Run the tests with `php artisan test`.
 
 ## Who can do what
@@ -63,21 +64,19 @@ Editor-in-Chief reviews them, keep the replaced text, and show readers an "Updat
 **Newsroom tools:** media library with private-until-approved photos, assignments with deadlines and reminders, an editorial calendar,
 in-app notifications, reports (publishing, turnaround, overdue, page views), audit log, nightly backups.
 
-**Safety:** server-side permissions, upload checking by content (photos and PDFs), private files behind permission checks, rate limits,
-anonymous page-view counting, automatic clean-up of contact messages (1 week after they are resolved), security headers.
+**Safety:** server-side permissions, optional TOTP two-factor sign-in, upload checking by content (photos and PDFs), private files behind
+permission checks, rate limits, anonymous page-view counting, automatic clean-up of contact messages (1 week after they are resolved),
+security headers.
 
 ## What is NOT built (compared with the original plan)
 
 Please read this list. Each item is a decision for you and your adviser: build it, or accept it.
 
-- **Two-step login (MFA)** for staff. Strongly recommended before launch (Laravel has a ready-made option).
-- **Email.** Nothing is emailed except password-reset links, which need working mail settings. Notifications are in-app only.
+- **Email notifications** are in-app only by default. After configuring and testing mail delivery, set `WORKFLOW_EMAIL_NOTIFICATIONS=true`.
 - **Featured stories and editor-picked "popular" stories.** The lead story is simply the newest one. Tags and separate byline profiles do not exist; the byline is the author's account name.
 - **Rich text and pictures inside articles.** Article text is plain paragraphs. Each article can have one lead photo.
 - **Search filters** by author, date or tags. Search covers headline, subtitle and text; browsing by section and by year works.
 - **Announcements** (site-wide notices) and **video** uploads.
-- **Revision history of drafts.** The status history and the corrections history are kept, but drafts are overwritten when saved.
-- **A free-form internal comment thread** on articles. Reasons are recorded when returning or rejecting.
 - **Galleries and issues are managed by the Admin and Editor-in-Chief only**, not by Heads of Category.
 - **Rejected articles are kept.** Only contact messages, helper questions and old backups are removed automatically. The retention rule for rejected articles (anonymised record) was left for your adviser to decide.
 - **Share buttons and a reading-progress bar** on articles.
@@ -92,3 +91,4 @@ Please read this list. Each item is a decision for you and your adviser: build i
 3. Have the privacy notice on the Contact page reviewed by your adviser or the school's data privacy officer.
 4. Fill in the real About text, contact details, editorial board and FAQ answers in the Admin area.
 5. Make sure the scheduler runs, and copy backups off the server.
+6. Enable TOTP for staff from Settings → Security, and verify that mail delivery is configured before enabling workflow emails.

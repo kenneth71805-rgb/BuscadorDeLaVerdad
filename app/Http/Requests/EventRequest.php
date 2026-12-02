@@ -21,6 +21,7 @@ class EventRequest extends FormRequest
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'location' => ['nullable', 'string', 'max:200'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'is_all_day' => ['sometimes', 'boolean'],
             'is_public' => ['required', 'boolean'],
         ];
     }

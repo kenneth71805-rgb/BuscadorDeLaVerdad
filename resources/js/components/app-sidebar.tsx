@@ -60,7 +60,7 @@ const navByRole: Record<string, NavGroup[]> = {
             title: 'System',
             items: [
                 { title: 'Site settings', url: '/admin/settings', icon: Settings },
-                { title: 'Help and support', url: '/newsroom/faq', icon: MessageCircleQuestion },
+                { title: 'FAQ management', url: '/newsroom/faq', icon: MessageCircleQuestion },
                 { title: 'Audit logs', url: '/admin/audit', icon: ScrollText },
                 { title: 'Backups', url: '/admin/backups', icon: Database },
             ],
@@ -86,7 +86,7 @@ const navByRole: Record<string, NavGroup[]> = {
                 { title: 'Galleries', url: '/newsroom/galleries', icon: GalleryHorizontal },
                 { title: 'Publications', url: '/newsroom/issues', icon: BookOpen },
                 { title: 'Events', url: '/newsroom/events', icon: CalendarPlus },
-                { title: 'Help and support', url: '/newsroom/faq', icon: MessageCircleQuestion },
+                { title: 'FAQ management', url: '/newsroom/faq', icon: MessageCircleQuestion },
             ],
         },
     ],

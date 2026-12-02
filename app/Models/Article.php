@@ -43,6 +43,16 @@ class Article extends Model
         return $this->hasMany(ArticleRevision::class)->orderBy('version');
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ArticleComment::class)->orderBy('created_at');
+    }
+
+    public function draftSnapshots(): HasMany
+    {
+        return $this->hasMany(ArticleDraftSnapshot::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     public function leadMedia(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'lead_media_id');

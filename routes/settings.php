@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -18,4 +19,9 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');
     })->name('appearance');
+
+    Route::get('settings/security', [SecurityController::class, 'edit'])->name('security.edit');
+    Route::post('settings/security/setup', [SecurityController::class, 'setup'])->name('security.setup');
+    Route::post('settings/security/enable', [SecurityController::class, 'enable'])->middleware('throttle:6,1')->name('security.enable');
+    Route::delete('settings/security', [SecurityController::class, 'disable'])->middleware('throttle:6,1')->name('security.disable');
 });

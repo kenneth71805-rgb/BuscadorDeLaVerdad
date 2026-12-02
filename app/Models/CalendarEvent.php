@@ -11,7 +11,7 @@ class CalendarEvent extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_public' => 'boolean', 'archived_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_all_day' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'datetime'];
     }
 
     public function category(): BelongsTo

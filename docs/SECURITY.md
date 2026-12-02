@@ -5,6 +5,8 @@
 - **Permissions are enforced on the server** for every action (not just hidden buttons). A Head of Category cannot read or change another category, even by editing the request.
 - **Only four kinds of people exist:** Admin, Editor-in-Chief, Head of Category, visitor. Nobody can give themselves a role: roles can only be set by an Admin, and every change is written to the audit log.
 - **Accounts:** public sign-up is closed. Passwords are hashed and must be 12+ characters. Login attempts are rate-limited. Deactivating an account, or an Admin resetting a password, ends that person's sessions.
+- **Two-factor sign-in:** staff may enable TOTP in Settings → Security. Secrets are encrypted at rest; a fresh code is required at login and codes cannot be replayed.
+- **Email notifications:** workflow emails are disabled by default. Configure and test the mail transport before setting `WORKFLOW_EMAIL_NOTIFICATIONS=true`.
 - **Editorial rules:** a story cannot jump to "published"; scheduled stories stay private until their time; a photo cannot appear publicly until an editor approves it.
 - **Uploads:** photos and PDFs are checked by their actual contents (never by name or declared type), re-saved or screened, given random names, and stored where the web server cannot serve them directly.
 - **Private data:** contact messages are deleted a week after they are resolved; the IP address is stored only as an irreversible fingerprint; page views are counted without cookies or identifiers; the helper's stored questions are scrubbed of emails and numbers and deleted after a week.
@@ -39,13 +41,14 @@ Server
 Accounts
 - [ ] Only the people who need an account have one; each has the lowest role that fits.
 - [ ] Only one or two Admins; at most one holds the override permission.
-- [ ] Everyone uses a strong, unique password. **Two-step login is not built yet: add it for the Admin and Editor-in-Chief accounts.**
+- [ ] Everyone uses a strong, unique password. Require TOTP for Admin and Editor-in-Chief accounts (and encourage it for all staff).
 - [ ] Leavers are deactivated the same day (Admin, Staff accounts).
 
 Content and privacy (Data Privacy Act of 2012)
 - [ ] Your adviser or the school's data privacy officer has reviewed the privacy notice on the Contact page.
 - [ ] Portraits and photos of people are published only with consent; extra care for minors.
 - [ ] The scheduler runs, so contact messages and helper questions are deleted on time (check the audit log for "contact.purged").
+- [ ] The local development scheduler starts with `composer run dev`; production uses the cron entry in `DEPLOYMENT.md`.
 - [ ] Backups hold deleted contact messages until they age out (`BACKUP_KEEP` days). Choose a value you can justify, and protect the archives.
 - [ ] You know who to tell, and how, if private data is ever exposed.
 

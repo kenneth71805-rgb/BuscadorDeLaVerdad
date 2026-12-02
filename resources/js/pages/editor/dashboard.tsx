@@ -33,7 +33,7 @@ export default function Dashboard({ corrections, deadlines, byStatus, queue, byC
                     {focus.map((s, index) => {
                         const Icon = icons[index];
                         return (
-                            <div key={s} className="border-border/80 bg-card rounded-2xl border p-4 shadow-sm">
+                            <div key={s} data-tone={s} className="workspace-stat border-border/80 bg-card rounded-2xl border p-4 shadow-sm">
                                 <dt className="text-muted-foreground flex items-center justify-between gap-2 text-xs font-medium">
                                     {statusLabels[s]}
                                     <span className="bg-primary/8 text-primary flex size-8 items-center justify-center rounded-lg">
@@ -45,8 +45,6 @@ export default function Dashboard({ corrections, deadlines, byStatus, queue, byC
                         );
                     })}
                 </dl>
-
-                <DeadlineList deadlines={deadlines} />
 
                 <section className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-6">
                     <div className="mb-3">
@@ -79,6 +77,8 @@ export default function Dashboard({ corrections, deadlines, byStatus, queue, byC
                         </ul>
                     )}
                 </section>
+
+                <DeadlineList deadlines={deadlines} />
 
                 {corrections.length > 0 && (
                     <section aria-labelledby="corr-h" className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-6">

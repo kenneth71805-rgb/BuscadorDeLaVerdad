@@ -5,18 +5,38 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
-import { formatWhen } from '@/lib/status';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { formatEventWhen } from '@/lib/status';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FormEventHandler, useState } from 'react';
 
-type Row = { id: number; title: string; starts_at: string; location: string | null; is_public: boolean; archived_at: string | null };
+type Row = {
+    id: number;
+    title: string;
+    starts_at: string;
+    location: string | null;
+    is_all_day: boolean;
+    is_public: boolean;
+    archived_at: string | null;
+};
+type Props = {
+    events: { data: Row[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    filters: { q: string };
+    display_timezone: string;
+};
 
-export default function Index({ events }: { events: Row[] }) {
+const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
+
+export default function Index({ events, filters, display_timezone }: Props) {
     const currentYear = new Date().getFullYear();
     const { data, setData, post, processing, errors } = useForm({ year: currentYear });
+    const [q, setQ] = useState(filters.q);
     const importHolidays: FormEventHandler = (event) => {
         event.preventDefault();
         post(route('newsroom.events.import-holidays'), { preserveScroll: true });
+    };
+    const search: FormEventHandler = (event) => {
+        event.preventDefault();
+        router.get('/newsroom/events', { q }, { preserveState: true });
     };
 
     return (
@@ -32,6 +52,9 @@ export default function Index({ events }: { events: Row[] }) {
                         </p>
                     </div>
                     <div className="flex flex-wrap items-end gap-3">
+                        <Link href="/events" target="_blank" rel="noreferrer" className="text-primary text-sm underline">
+                            Preview public calendar
+                        </Link>
                         <form onSubmit={importHolidays} className="flex flex-wrap items-end gap-2">
                             <div className="grid gap-1">
                                 <Label htmlFor="holiday-year">Import holidays for</Label>
@@ -49,7 +72,7 @@ export default function Index({ events }: { events: Row[] }) {
                             <Button type="submit" variant="outline" disabled={processing}>
                                 {processing ? 'Importing...' : 'Import holidays'}
                             </Button>
-                            <InputError message={errors.year ?? errors.holiday_import} />
+                            <InputError message={errors.year ?? Object.entries(errors).find(([field]) => field === 'holiday_import')?.[1]} />
                         </form>
                         <Button asChild>
                             <Link href="/newsroom/events/create">New event</Link>
@@ -61,13 +84,19 @@ export default function Index({ events }: { events: Row[] }) {
                     dates for the selected year against official announcements.
                 </p>
                 <Flash />
+                <form onSubmit={search} className="flex max-w-lg gap-2">
+                    <Input aria-label="Search events" placeholder="Search event titles" value={q} onChange={(event) => setQ(event.target.value)} />
+                    <Button type="submit" variant="outline">
+                        Search
+                    </Button>
+                </form>
                 <ul className="divide-y text-sm">
-                    {events.map((e) => (
+                    {events.data.map((e) => (
                         <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                             <span>
                                 <span className="font-semibold">{e.title}</span>
                                 <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
-                                    <span>{formatWhen(e.starts_at)}</span>
+                                    <span>{formatEventWhen(e.starts_at, e.is_all_day, display_timezone)}</span>
                                     {e.location && <span>{e.location}</span>}
                                     {e.archived_at && (
                                         <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -93,8 +122,25 @@ export default function Index({ events }: { events: Row[] }) {
                             </div>
                         </li>
                     ))}
-                    {events.length === 0 && <li className="text-muted-foreground py-6 text-center">No events yet.</li>}
+                    {events.data.length === 0 && (
+                        <li className="text-muted-foreground py-6 text-center">{filters.q ? 'No events match this search.' : 'No events yet.'}</li>
+                    )}
                 </ul>
+                {events.total > 0 && (
+                    <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
+                        {events.links
+                            .filter((link) => link.url)
+                            .map((link) => (
+                                <Link
+                                    key={link.label}
+                                    href={link.url!}
+                                    className={`rounded border px-3 py-1 ${link.active ? 'bg-primary text-primary-foreground' : ''}`}
+                                >
+                                    {pageLabel(link.label)}
+                                </Link>
+                            ))}
+                    </nav>
+                )}
             </div>
         </AppLayout>
     );

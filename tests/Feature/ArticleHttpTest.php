@@ -94,6 +94,25 @@ it('shows an edit action for drafts a category head can update', function () {
         ->where('articles.data.0.can_edit', false));
 });
 
+it('filters the pending bucket to every status counted on the dashboard', function () {
+    $category = Category::factory()->create();
+    $author = User::factory()->head()->create();
+    foreach (S::cases() as $status) {
+        httpArticle($category, $author, $status);
+    }
+
+    $this->actingAs(User::factory()->editor()->create())->get('/articles?status=pending')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.status', 'pending')
+            ->has('articles.data', 4)
+            ->where('articles.data', fn ($rows) => collect($rows)->pluck('status')->sort()->values()->all() === [
+                'category_approved',
+                'in_review',
+                'resubmitted',
+                'submitted',
+            ]));
+});
+
 it('lets a head edit a draft but not an article already submitted', function () {
     $cat = Category::factory()->create();
     $head = httpHead($cat);

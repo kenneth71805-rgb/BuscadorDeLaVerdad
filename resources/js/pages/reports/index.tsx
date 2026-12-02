@@ -77,6 +77,17 @@ export default function Reports(p: Props) {
                     <Button type="submit" variant="outline">
                         Update
                     </Button>
+                    <Button asChild variant="outline">
+                        <a
+                            href={route('reports.export', {
+                                from: p.period.from,
+                                to: p.period.to,
+                                category: p.category ?? '',
+                            })}
+                        >
+                            Export CSV
+                        </a>
+                    </Button>
                 </form>
 
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-b pb-4 md:grid-cols-4">

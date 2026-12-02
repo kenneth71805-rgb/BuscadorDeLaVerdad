@@ -12,6 +12,7 @@ export type EventData = {
     location: string | null;
     category_id: number | null;
     is_public: boolean;
+    is_all_day: boolean;
     starts_at: string;
     ends_at: string | null;
 };
@@ -23,6 +24,7 @@ type FormData = {
     location: string;
     category_id: number | '';
     is_public: boolean;
+    is_all_day: boolean;
 };
 
 export default function EventForm({ event, categories }: { event?: EventData; categories: { id: number; name: string }[] }) {
@@ -34,6 +36,7 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
         location: event?.location ?? '',
         category_id: event?.category_id ?? '',
         is_public: event?.is_public ?? false,
+        is_all_day: event?.is_all_day ?? false,
     });
 
     const submit: FormEventHandler = (e) => {
@@ -55,9 +58,9 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
                 <Label htmlFor="starts_at">Starts</Label>
                 <input
                     id="starts_at"
-                    type="datetime-local"
+                    type={data.is_all_day ? 'date' : 'datetime-local'}
                     className={dt}
-                    value={data.starts_at}
+                    value={data.is_all_day ? data.starts_at.slice(0, 10) : data.starts_at}
                     onChange={(e) => setData('starts_at', e.target.value)}
                     required
                 />
@@ -65,9 +68,28 @@ export default function EventForm({ event, categories }: { event?: EventData; ca
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="ends_at">Ends (optional)</Label>
-                <input id="ends_at" type="datetime-local" className={dt} value={data.ends_at} onChange={(e) => setData('ends_at', e.target.value)} />
+                <input
+                    id="ends_at"
+                    type={data.is_all_day ? 'date' : 'datetime-local'}
+                    className={dt}
+                    value={data.is_all_day ? data.ends_at.slice(0, 10) : data.ends_at}
+                    onChange={(e) => setData('ends_at', e.target.value)}
+                />
                 <InputError message={errors.ends_at} />
             </div>
+            <label className="flex items-center gap-2 text-sm">
+                <input
+                    type="checkbox"
+                    checked={data.is_all_day}
+                    onChange={(e) => {
+                        const allDay = e.target.checked;
+                        setData('is_all_day', allDay);
+                        setData('starts_at', data.starts_at ? (allDay ? data.starts_at.slice(0, 10) : `${data.starts_at.slice(0, 10)}T00:00`) : '');
+                        setData('ends_at', data.ends_at ? (allDay ? data.ends_at.slice(0, 10) : `${data.ends_at.slice(0, 10)}T00:00`) : '');
+                    }}
+                />
+                All-day event
+            </label>
             <div className="grid gap-2">
                 <Label htmlFor="location">Location</Label>
                 <Input id="location" value={data.location} onChange={(e) => setData('location', e.target.value)} maxLength={200} />

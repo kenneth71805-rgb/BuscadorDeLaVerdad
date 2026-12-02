@@ -5,12 +5,21 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, CalendarDays, Clock3, MapPin, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-type E = { title: string; description: string | null; location: string | null; starts_at: string; ends_at: string | null; category: string | null };
-type CalendarEvent = { title: string; date: string };
+type E = {
+    title: string;
+    description: string | null;
+    location: string | null;
+    starts_at: string;
+    ends_at: string | null;
+    category: string | null;
+    is_all_day: boolean;
+};
+type CalendarEvent = { title: string; date: string; is_all_day: boolean };
 type Props = {
     nav: NavCategory[];
     month: string;
     monthLabel: string;
+    displayTimezone: string;
     previousMonth: string;
     nextMonth: string;
     calendarEvents: CalendarEvent[];
@@ -18,8 +27,15 @@ type Props = {
 };
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
-const calendarDateLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'full' });
+const when = (iso: string, allDay: boolean, timezone: string) => {
+    const options: Intl.DateTimeFormatOptions = allDay
+        ? { dateStyle: 'full', timeZone: timezone }
+        : { dateStyle: 'full', timeStyle: 'short', timeZone: timezone };
+
+    return new Intl.DateTimeFormat('en-PH', options).format(new Date(iso));
+};
+const calendarDateLabel = (iso: string, timezone: string) =>
+    new Intl.DateTimeFormat('en-PH', { dateStyle: 'full', timeZone: timezone }).format(new Date(`${iso}T12:00:00Z`));
 
 function calendarCells(month: string): (string | null)[] {
     const [year, monthNumber] = month.split('-').map(Number);
@@ -33,7 +49,7 @@ function calendarCells(month: string): (string | null)[] {
     });
 }
 
-export default function Events({ nav, month, monthLabel, previousMonth, nextMonth, calendarEvents, events }: Props) {
+export default function Events({ nav, month, monthLabel, displayTimezone, previousMonth, nextMonth, calendarEvents, events }: Props) {
     const [upcomingEvents, setUpcomingEvents] = useState(events.data);
     const [nextPageUrl, setNextPageUrl] = useState(events.next_page_url);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -132,8 +148,13 @@ export default function Events({ nav, month, monthLabel, previousMonth, nextMont
         return groupedEvents;
     }, {});
     const cells = calendarCells(month);
-    const today = new Date();
-    const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const todayParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: displayTimezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date());
+    const todayDate = `${todayParts.find((part) => part.type === 'year')?.value}-${todayParts.find((part) => part.type === 'month')?.value}-${todayParts.find((part) => part.type === 'day')?.value}`;
 
     return (
         <PublicLayout nav={nav}>
@@ -228,7 +249,7 @@ export default function Events({ nav, month, monthLabel, previousMonth, nextMont
                                                             <button
                                                                 type="button"
                                                                 aria-haspopup="dialog"
-                                                                aria-label={`Show events for ${calendarDateLabel(date)}: ${dayEvents.map((event) => event.title).join(', ')}`}
+                                                                aria-label={`Show events for ${calendarDateLabel(date, displayTimezone)}: ${dayEvents.map((event) => event.title).join(', ')}`}
                                                                 onClick={() => setSelectedDay({ date, events: dayEvents })}
                                                                 className="focus-visible:ring-forest hover:bg-paper-edge/70 h-full w-full cursor-pointer rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
                                                             >
@@ -281,7 +302,7 @@ export default function Events({ nav, month, monthLabel, previousMonth, nextMont
                                         <h3 className="font-display text-ink mt-2 text-xl leading-snug font-semibold">{event.title}</h3>
                                         <p className="text-ink-soft mt-3 flex items-start gap-2 font-sans text-sm leading-6">
                                             <Clock3 aria-hidden="true" className="text-forest mt-1 size-4 shrink-0" />
-                                            <span>{when(event.starts_at)}</span>
+                                            <span>{when(event.starts_at, event.is_all_day, displayTimezone)}</span>
                                         </p>
                                         {event.location && (
                                             <p className="text-ink-soft mt-2 flex items-start gap-2 font-sans text-sm">
@@ -328,7 +349,9 @@ export default function Events({ nav, month, monthLabel, previousMonth, nextMont
                 <DialogContent className="border-paper-edge text-ink bg-white">
                     {selectedDay && (
                         <>
-                            <DialogTitle className="font-display text-ink">Events on {calendarDateLabel(selectedDay.date)}</DialogTitle>
+                            <DialogTitle className="font-display text-ink">
+                                Events on {calendarDateLabel(selectedDay.date, displayTimezone)}
+                            </DialogTitle>
                             <DialogDescription className="text-ink-soft">
                                 {selectedDay.events.length === 1
                                     ? 'One public event is scheduled for this day.'

@@ -18,11 +18,12 @@ class ProfileController extends Controller
     public function index()
     {
         return Inertia::render('admin/profiles/index', [
-            'profiles' => StaffProfile::with('category:id,name')->orderBy('sort_order')->orderBy('name')->get()
+            'profiles' => StaffProfile::with(['category:id,name', 'photo:id,alt'])->orderBy('sort_order')->orderBy('name')->get()
                 ->map(fn (StaffProfile $p) => [
                     'id' => $p->id, 'name' => $p->name, 'position' => $p->position,
                     'category' => $p->category?->name, 'is_public' => $p->is_public,
                     'archived' => $p->archived_at !== null, 'sort_order' => $p->sort_order,
+                    'photo_url' => $p->photo?->url('thumb'), 'photo_alt' => $p->photo?->alt,
                 ]),
         ]);
     }

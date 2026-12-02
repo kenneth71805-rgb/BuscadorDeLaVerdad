@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,7 +24,7 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -35,13 +37,15 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): bool
     {
         $this->ensureIsNotRateLimited();
+        $this->session()->forget(['two_factor.login_user_id', 'two_factor.remember']);
 
-        if (! Auth::attempt([...$this->only('email', 'password'), 'is_active' => true], $this->boolean('remember'))) {
+        $credentials = [...$this->only('email', 'password'), 'is_active' => true];
+        if (! Auth::guard('web')->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -50,12 +54,29 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = User::query()->where('email', (string) $this->input('email'))->where('is_active', true)->first();
+        if (! $user) {
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+        }
+        if ($user->two_factor_secret && $user->two_factor_confirmed_at) {
+            $this->session()->put([
+                'two_factor.login_user_id' => $user->getKey(),
+                'two_factor.remember' => $this->boolean('remember'),
+            ]);
+
+            return false;
+        }
+
+        Auth::guard('web')->login($user, $this->boolean('remember'));
+
+        return true;
     }
 
     /**
      * Ensure the login request is not rate limited.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {

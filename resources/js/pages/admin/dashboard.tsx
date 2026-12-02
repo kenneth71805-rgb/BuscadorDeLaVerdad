@@ -19,17 +19,45 @@ export default function Dashboard({ deadlines, stats, recentActivity }: Props) {
     const today = new Date();
     const dateLabel = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric' }).format(today);
     const items = [
-        { label: 'Published articles', value: stats.published, detail: 'Stories live on the site', icon: BookOpenCheck, href: '/articles' },
-        { label: 'Pending submissions', value: stats.pending, detail: 'Stories in the review workflow', icon: Clock3, href: '/articles' },
-        { label: 'Scheduled publications', value: stats.scheduled, detail: 'Stories set to publish', icon: CalendarClock, href: '/articles' },
-        { label: 'Active editorial staff', value: stats.staff, detail: 'Accounts with newsroom access', icon: Users, href: '/admin/staff' },
+        {
+            label: 'Published articles',
+            value: stats.published,
+            detail: 'Stories live on the site',
+            icon: BookOpenCheck,
+            href: '/articles?status=published',
+            tone: 'published',
+        },
+        {
+            label: 'Pending submissions',
+            value: stats.pending,
+            detail: 'Stories in the review workflow',
+            icon: Clock3,
+            href: '/articles?status=pending',
+            tone: 'pending',
+        },
+        {
+            label: 'Scheduled publications',
+            value: stats.scheduled,
+            detail: 'Stories set to publish',
+            icon: CalendarClock,
+            href: '/articles?status=scheduled',
+            tone: 'scheduled',
+        },
+        {
+            label: 'Active editorial staff',
+            value: stats.staff,
+            detail: 'Accounts with newsroom access',
+            icon: Users,
+            href: '/admin/staff',
+            tone: 'staff',
+        },
     ] as const;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Admin dashboard" />
             <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
-                <section className="border-border/80 bg-card relative overflow-hidden rounded-2xl border shadow-sm">
+                <section className="workspace-hero border-border/80 bg-card relative overflow-hidden rounded-2xl border shadow-sm">
                     <div className="bg-primary absolute inset-y-0 left-0 w-1" aria-hidden="true" />
                     <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between">
                         <div className="min-w-0">
@@ -60,10 +88,11 @@ export default function Dashboard({ deadlines, stats, recentActivity }: Props) {
 
                 <section aria-label="Publication statistics">
                     <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {items.map(({ label, value, detail, icon: Icon, href }) => (
+                        {items.map(({ label, value, detail, icon: Icon, href, tone }) => (
                             <div
                                 key={label}
-                                className="border-border/80 bg-card group hover:border-primary/35 rounded-2xl border p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+                                data-tone={tone}
+                                className="workspace-stat border-border/80 bg-card group hover:border-primary/35 rounded-2xl border p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <dt className="text-muted-foreground text-sm font-semibold">{label}</dt>

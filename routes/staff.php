@@ -43,6 +43,9 @@ Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->group(f
     Route::resource('articles', ArticleController::class)->except(['destroy']);
     Route::patch('articles/{article}/archive', [ArticleController::class, 'archive'])->name('articles.archive');
     Route::post('articles/{article}/transition', [ArticleController::class, 'transition'])->name('articles.transition');
+    Route::post('articles/{article}/comments', [ArticleController::class, 'comment'])->name('articles.comments.store');
+    Route::post('articles/{article}/draft-snapshots/{snapshot}/restore', [ArticleController::class, 'restoreSnapshot'])
+        ->name('articles.draft-snapshots.restore');
     Route::get('articles/{article}/correction', [CorrectionController::class, 'create'])->name('corrections.create');
     Route::post('articles/{article}/correction', [CorrectionController::class, 'store'])->name('corrections.store');
     Route::get('corrections/{revision}', [CorrectionController::class, 'show'])->name('corrections.show');
@@ -78,6 +81,7 @@ Route::middleware(['auth', 'role:admin,editor_in_chief'])->prefix('newsroom')->n
 Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->group(function () {
     Route::get('calendar', CalendarController::class)->name('calendar');
     Route::get('reports', ReportController::class)->name('reports');
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::resource('assignments', AssignmentController::class)->except(['show', 'destroy']);
     Route::patch('assignments/{assignment}/archive', [AssignmentController::class, 'archive'])->name('assignments.archive');
     Route::put('assignments/{assignment}/status', [AssignmentController::class, 'status'])->name('assignments.status');

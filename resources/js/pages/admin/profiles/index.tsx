@@ -4,7 +4,17 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 
-type Row = { id: number; name: string; position: string; category: string | null; is_public: boolean; archived: boolean; sort_order: number };
+type Row = {
+    id: number;
+    name: string;
+    position: string;
+    category: string | null;
+    is_public: boolean;
+    archived: boolean;
+    sort_order: number;
+    photo_url: string | null;
+    photo_alt: string | null;
+};
 
 export default function Index({ profiles }: { profiles: Row[] }) {
     return (
@@ -22,56 +32,52 @@ export default function Index({ profiles }: { profiles: Row[] }) {
                     </Button>
                 </div>
                 <Flash />
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b text-xs uppercase">
-                            <tr>
-                                <th className="py-2 pr-4">Order</th>
-                                <th className="py-2 pr-4">Name</th>
-                                <th className="py-2 pr-4">Position</th>
-                                <th className="py-2 pr-4">Section</th>
-                                <th className="py-2 pr-4">Public page</th>
-                                <th className="py-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {profiles.map((p) => (
-                                <tr key={p.id} className="border-b">
-                                    <td className="py-2 pr-4">{p.sort_order}</td>
-                                    <td className="py-2 pr-4 font-medium">{p.name}</td>
-                                    <td className="py-2 pr-4">{p.position}</td>
-                                    <td className="py-2 pr-4">{p.category ?? '—'}</td>
-                                    <td className="py-2 pr-4">
-                                        <span
-                                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${!p.is_public ? 'bg-muted text-muted-foreground' : p.archived ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'}`}
-                                        >
-                                            {!p.is_public ? 'Hidden' : p.archived ? 'Former member' : 'Public'}
-                                        </span>
-                                    </td>
-                                    <td className="py-2 text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <Link href={`/admin/profiles/${p.id}/edit`} className="underline">
-                                                Edit
-                                            </Link>
-                                            <ArchiveAction
-                                                href={route('admin.profiles.archive', p.id)}
-                                                archived={p.archived}
-                                                noun={`profile for ${p.name}`}
-                                            />
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {profiles.length === 0 && (
-                                <tr>
-                                    <td colSpan={6} className="text-muted-foreground py-6 text-center">
-                                        No profiles yet.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {profiles.map((p) => (
+                        <li key={p.id} className="border-border/80 bg-card flex flex-col gap-4 rounded-2xl border p-4 shadow-sm">
+                            <div className="flex items-center gap-3">
+                                {p.photo_url ? (
+                                    <img
+                                        src={p.photo_url}
+                                        alt={p.photo_alt ?? ''}
+                                        className="ring-border size-14 !rounded-full object-cover ring-2"
+                                        loading="lazy"
+                                    />
+                                ) : (
+                                    <span className="bg-primary/10 text-primary font-display flex size-14 items-center justify-center rounded-full text-xl font-semibold">
+                                        {p.name.trim().charAt(0).toUpperCase()}
+                                    </span>
+                                )}
+                                <span className="min-w-0">
+                                    <span className="block truncate font-semibold">{p.name}</span>
+                                    <span className="text-muted-foreground mt-0.5 block text-sm">{p.position}</span>
+                                </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs font-semibold">
+                                    {p.category ?? 'Unassigned'}
+                                </span>
+                                <span
+                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${!p.is_public ? 'bg-muted text-muted-foreground' : p.archived ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'}`}
+                                >
+                                    {!p.is_public ? 'Hidden' : p.archived ? 'Former member' : 'Public'}
+                                </span>
+                                <span className="text-muted-foreground text-xs">Display order {p.sort_order}</span>
+                            </div>
+                            <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+                                <Link href={`/admin/profiles/${p.id}/edit`} className="text-primary text-sm font-semibold hover:underline">
+                                    Edit profile
+                                </Link>
+                                <ArchiveAction href={route('admin.profiles.archive', p.id)} archived={p.archived} noun={`profile for ${p.name}`} />
+                            </div>
+                        </li>
+                    ))}
+                    {profiles.length === 0 && (
+                        <li className="text-muted-foreground border-border/80 bg-card col-span-full rounded-2xl border px-6 py-10 text-center text-sm">
+                            No profiles yet. Add a profile to introduce your editorial team.
+                        </li>
+                    )}
+                </ul>
             </div>
         </AppLayout>
     );

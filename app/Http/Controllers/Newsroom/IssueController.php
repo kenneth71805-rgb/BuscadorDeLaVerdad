@@ -24,10 +24,13 @@ class IssueController extends Controller
     public function index()
     {
         return Inertia::render('newsroom/issues/index', [
-            'issues' => Issue::latest('issue_date')->get()->map(fn (Issue $i) => [
+            'issues' => Issue::with('cover:id,alt')->latest('issue_date')->get()->map(fn (Issue $i) => [
                 'id' => $i->id, 'title' => $i->title, 'issue_date' => $i->issue_date->toDateString(),
                 'is_public' => $i->is_public, 'has_edition' => $i->pdf_path !== null || $i->image_path !== null,
+                'cover_url' => $i->cover?->url('thumb'), 'cover_alt' => $i->cover?->alt,
                 'archived_at' => $i->archived_at?->toIso8601String(),
+                'public_url' => $i->is_public && ! $i->archived_at && ($i->pdf_path || $i->image_path)
+                    ? route('site.issue', $i->slug, false) : null,
             ]),
         ]);
     }

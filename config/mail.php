@@ -15,6 +15,7 @@ return [
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+    'workflow_notifications' => (bool) env('WORKFLOW_EMAIL_NOTIFICATIONS', false),
 
     /*
     |--------------------------------------------------------------------------

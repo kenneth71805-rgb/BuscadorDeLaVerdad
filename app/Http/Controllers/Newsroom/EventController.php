@@ -8,22 +8,32 @@ use App\Models\AuditLog;
 use App\Models\CalendarEvent;
 use App\Models\Category;
 use App\Services\PublicHolidayImporter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use UnexpectedValueException;
 
 class EventController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
+
         return Inertia::render('newsroom/events/index', [
-            'events' => CalendarEvent::latest('starts_at')->limit(100)->get()->map(fn (CalendarEvent $e) => [
-                'id' => $e->id, 'title' => $e->title, 'starts_at' => $e->starts_at->toIso8601String(), 'location' => $e->location, 'is_public' => $e->is_public,
-                'archived_at' => $e->archived_at?->toIso8601String(),
-            ]),
+            'events' => CalendarEvent::query()
+                ->when($q !== '', fn (Builder $query) => $query->where('title', 'like', '%'.addcslashes($q, '%_\\').'%'))
+                ->latest('starts_at')->paginate(20)->withQueryString()
+                ->through(fn (CalendarEvent $e) => [
+                    'id' => $e->id, 'title' => $e->title, 'starts_at' => $e->starts_at->toIso8601String(), 'location' => $e->location,
+                    'is_all_day' => $e->is_all_day, 'is_public' => $e->is_public,
+                    'archived_at' => $e->archived_at?->toIso8601String(),
+                ]),
+            'filters' => ['q' => $q],
+            'display_timezone' => config('app.display_timezone'),
         ]);
     }
 
@@ -59,7 +69,9 @@ class EventController extends Controller
 
     public function store(EventRequest $request)
     {
-        $event = new CalendarEvent($request->safe()->only(['title', 'description', 'starts_at', 'ends_at', 'location', 'category_id']));
+        $data = $this->eventData($request->safe()->only(['title', 'description', 'starts_at', 'ends_at', 'location', 'category_id']));
+        $event = new CalendarEvent($data);
+        $event->is_all_day = $request->boolean('is_all_day');
         $event->is_public = $request->boolean('is_public');
         $event->created_by = $request->user()->id;
         $event->save();
@@ -72,8 +84,9 @@ class EventController extends Controller
     {
         return Inertia::render('newsroom/events/edit', [
             'event' => $event->only(['id', 'title', 'description', 'location', 'category_id', 'is_public']) + [
-                'starts_at' => $event->starts_at->format('Y-m-d\TH:i'),
-                'ends_at' => $event->ends_at?->format('Y-m-d\TH:i'),
+                'is_all_day' => $event->is_all_day,
+                'starts_at' => $event->starts_at->timezone(config('app.display_timezone'))->format($event->is_all_day ? 'Y-m-d' : 'Y-m-d\TH:i'),
+                'ends_at' => $event->ends_at?->timezone(config('app.display_timezone'))->format($event->is_all_day ? 'Y-m-d' : 'Y-m-d\TH:i'),
             ],
             'categories' => $this->categories(),
         ]);
@@ -81,7 +94,8 @@ class EventController extends Controller
 
     public function update(EventRequest $request, CalendarEvent $event)
     {
-        $event->fill($request->safe()->only(['title', 'description', 'starts_at', 'ends_at', 'location', 'category_id']));
+        $event->fill($this->eventData($request->safe()->only(['title', 'description', 'starts_at', 'ends_at', 'location', 'category_id'])));
+        $event->is_all_day = $request->boolean('is_all_day');
         $event->is_public = $request->boolean('is_public');
         $event->save();
         AuditLog::record('event.updated', $event, ['public' => $event->is_public], $request->user());
@@ -107,5 +121,16 @@ class EventController extends Controller
     private function categories(): array
     {
         return Category::orderBy('sort_order')->get(['id', 'name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->all();
+    }
+
+    private function eventData(array $data): array
+    {
+        foreach (['starts_at', 'ends_at'] as $field) {
+            if (! empty($data[$field])) {
+                $data[$field] = Carbon::parse($data[$field], config('app.display_timezone'))->utc();
+            }
+        }
+
+        return $data;
     }
 }

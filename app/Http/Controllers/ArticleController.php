@@ -8,10 +8,14 @@ use App\Exceptions\InvalidImage;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ArticleRequest;
 use App\Models\Article;
+use App\Models\ArticleComment;
+use App\Models\ArticleDraftSnapshot;
 use App\Models\ArticleStatusHistory;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Media;
+use App\Models\User;
+use App\Services\ArticleStats;
 use App\Services\ArticleWorkflow;
 use App\Services\MediaStore;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -50,11 +54,13 @@ class ArticleController extends Controller
             $user->loadMissing('categories:id');
         }
 
-        $status = $request->query('status');
+        $status = (string) $request->query('status', '');
+        $statusValue = S::tryFrom($status);
         $q = trim((string) $request->query('q', ''));
 
         $articles = Article::query()->visibleTo($user)->with(['category:id,name', 'author:id,name'])
-            ->when(S::tryFrom((string) $status), fn ($query, S $s) => $query->where('status', $s->value))
+            ->when($status === 'pending', fn ($query) => $query->whereIn('status', array_map(fn (S $s) => $s->value, ArticleStats::PENDING)))
+            ->when($status !== 'pending' && $statusValue, fn ($query) => $query->where('status', $statusValue->value))
             ->when($q !== '', fn ($query) => $query->where('title', 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->latest('updated_at')->paginate(20)->withQueryString()
             ->through(fn (Article $a) => [
@@ -71,7 +77,7 @@ class ArticleController extends Controller
 
         return Inertia::render('articles/index', [
             'articles' => $articles,
-            'filters' => ['status' => $status, 'q' => $q],
+            'filters' => ['status' => $status !== '' ? $status : null, 'q' => $q],
         ]);
     }
 
@@ -121,6 +127,7 @@ class ArticleController extends Controller
         $this->authorize('view', $article);
         $user = $request->user();
         $article->load(['category:id,name,slug', 'author:id,name', 'leadMedia', 'statusHistory.actor:id,name']);
+        $article->load(['comments.author:id,name', 'draftSnapshots.actor:id,name']);
 
         return Inertia::render('articles/show', [
             'article' => [
@@ -146,6 +153,18 @@ class ArticleController extends Controller
             'pending_correction' => ($pending = $article->revisions()->where('status', 'pending')->first()) ? ['id' => $pending->id] : null,
             'corrections' => $article->revisions()->where('status', '!=', 'pending')->get()->map(fn ($r) => [
                 'id' => $r->id, 'version' => $r->version, 'status' => $r->status, 'at' => $r->decided_at?->toIso8601String(),
+            ]),
+            'comments' => $article->comments->map(fn (ArticleComment $comment) => [
+                'id' => $comment->id,
+                'body' => $comment->body,
+                'author' => $comment->author?->name ?? 'Former staff member',
+                'at' => $comment->created_at?->toIso8601String(),
+            ]),
+            'draft_snapshots' => $article->draftSnapshots->map(fn (ArticleDraftSnapshot $snapshot) => [
+                'id' => $snapshot->id,
+                'title' => $snapshot->title,
+                'actor' => $snapshot->actor?->name ?? 'Former staff member',
+                'at' => $snapshot->created_at?->toIso8601String(),
             ]),
             'actions' => $this->actionsFor($request, $article),
             'history' => $article->statusHistory->map(fn (ArticleStatusHistory $h) => [
@@ -181,7 +200,12 @@ class ArticleController extends Controller
 
         try {
             DB::transaction(function () use ($request, $article, $store, &$leadPhoto) {
-                $article->update($request->safe()->only(['category_id', 'title', 'subtitle', 'body']));
+                $previous = $article->replicate();
+                $article->fill($request->safe()->only(['category_id', 'title', 'subtitle', 'body']));
+                if ($article->isDirty(['category_id', 'title', 'subtitle', 'body']) || $request->hasFile('lead_photo') || $request->boolean('remove_lead_photo')) {
+                    $this->recordDraftSnapshot($article, $previous, $request->user());
+                }
+                $article->save();
                 $this->applyLeadPhoto($request, $article, $store, $leadPhoto);
                 AuditLog::record('article.updated', $article, [], $request->user());
             });
@@ -194,6 +218,42 @@ class ArticleController extends Controller
         }
 
         return redirect()->route('articles.show', $article)->with('success', 'Changes saved.');
+    }
+
+    public function comment(Request $request, Article $article)
+    {
+        $this->authorize('view', $article);
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+        $comment = new ArticleComment(['body' => $data['body']]);
+        $comment->user_id = $request->user()->id;
+        $article->comments()->save($comment);
+        AuditLog::record('article.commented', $article, ['comment_id' => $comment->id], $request->user());
+
+        return back()->with('success', 'Internal comment added.');
+    }
+
+    public function restoreSnapshot(Request $request, Article $article, int $snapshot)
+    {
+        $this->authorize('update', $article);
+        $draftSnapshot = $article->draftSnapshots()->whereKey($snapshot)->firstOrFail();
+
+        DB::transaction(function () use ($request, $article, $draftSnapshot): void {
+            $previous = $article->replicate();
+            $article->fill([
+                'category_id' => $draftSnapshot->category_id,
+                'title' => $draftSnapshot->title,
+                'subtitle' => $draftSnapshot->subtitle,
+                'body' => $draftSnapshot->body,
+                'lead_media_id' => $draftSnapshot->lead_media_id,
+            ]);
+            if ($article->isDirty(['category_id', 'title', 'subtitle', 'body', 'lead_media_id'])) {
+                $this->recordDraftSnapshot($article, $previous, $request->user());
+            }
+            $article->save();
+            AuditLog::record('article.draft_restored', $article, ['snapshot_id' => $draftSnapshot->id], $request->user());
+        });
+
+        return redirect()->route('articles.show', $article)->with('success', 'Draft version restored.');
     }
 
     public function archive(Request $request, Article $article)
@@ -278,6 +338,18 @@ class ArticleController extends Controller
             $article->lead_media_id = null;
             $article->save();
         }
+    }
+
+    private function recordDraftSnapshot(Article $article, Article $version, User $actor): void
+    {
+        $article->draftSnapshots()->create([
+            'actor_id' => $actor->id,
+            'category_id' => $version->category_id,
+            'lead_media_id' => $version->lead_media_id,
+            'title' => $version->title,
+            'subtitle' => $version->subtitle,
+            'body' => $version->body,
+        ]);
     }
 
     private function writableCategories(Request $request): array

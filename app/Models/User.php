@@ -18,7 +18,7 @@ class User extends Authenticatable
     // fillable: users must never be able to grant themselves privileges.
     protected $fillable = ['name', 'email', 'password'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret'];
 
     // Match the database defaults so brand-new instances never hold null flags.
     protected $attributes = [
@@ -36,6 +36,9 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'can_override' => 'boolean',
             'can_publish' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used' => 'integer',
         ];
     }
 
