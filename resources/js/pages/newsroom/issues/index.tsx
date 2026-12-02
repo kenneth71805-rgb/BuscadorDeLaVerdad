@@ -22,7 +22,7 @@ export default function Index({ issues }: { issues: Row[] }) {
         <AppLayout breadcrumbs={[{ title: 'Issues', href: '/newsroom/issues' }]}>
             <Head title="Publication issues" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">The archive</p>
                         <h1 className="mt-1">Publication issues</h1>

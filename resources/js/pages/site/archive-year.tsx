@@ -1,5 +1,7 @@
 import PublicLayout, { Card, NavCategory, formatDate } from '@/components/public-layout';
+import { PublicPageIntro } from '@/components/public-page-chrome';
 import { Head, Link } from '@inertiajs/react';
+import { Archive } from 'lucide-react';
 
 type Props = {
     nav: NavCategory[];
@@ -13,8 +15,13 @@ export default function ArchiveYear({ nav, year, category, articles }: Props) {
     return (
         <PublicLayout nav={nav}>
             <Head title={`Archive ${year}`} />
-            <h1 className="font-display text-forest border-ink border-b-2 pb-2 text-4xl font-semibold">Archive: {year}</h1>
-            <nav aria-label="Filter by section" className="mt-3 flex flex-wrap gap-3 text-sm">
+            <PublicPageIntro
+                eyebrow="From the archive"
+                title={`Archive: ${year}`}
+                description={`Revisit reporting, ideas, and stories published in ${year}.`}
+                icon={Archive}
+            />
+            <nav aria-label="Filter by section" className="mt-6 flex flex-wrap gap-3 text-sm">
                 <Link href={`/archives/${year}`} className={!category ? 'font-semibold underline' : ''}>
                     All sections
                 </Link>
@@ -44,11 +51,13 @@ export default function ArchiveYear({ nav, year, category, articles }: Props) {
                 </ul>
             )}
             <nav aria-label="Pagination" className="mt-6 flex flex-wrap gap-2 text-sm">
-                {articles.links.filter((l) => l.url).map((l) => (
-                    <Link key={l.label} href={l.url!} className={`border px-3 py-1 ${l.active ? 'bg-forest text-white' : ''}`}>
-                        {pageLabel(l.label)}
-                    </Link>
-                ))}
+                {articles.links
+                    .filter((l) => l.url)
+                    .map((l) => (
+                        <Link key={l.label} href={l.url!} className={`border px-3 py-1 ${l.active ? 'bg-forest text-white' : ''}`}>
+                            {pageLabel(l.label)}
+                        </Link>
+                    ))}
             </nav>
         </PublicLayout>
     );

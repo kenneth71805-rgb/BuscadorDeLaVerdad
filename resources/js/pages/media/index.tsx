@@ -3,6 +3,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import WorkspacePageHeading from '@/components/workspace-page-heading';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ImagePlus, ShieldCheck, UploadCloud } from 'lucide-react';
@@ -134,16 +135,20 @@ export default function Index({ items }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Media library', href: '/media' }]}>
             <Head title="Media library" />
-            <div className="flex flex-col gap-6 p-4">
-                <div>
-                    <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Photojournalism</p>
-                    <h1 className="mt-1">Media library</h1>
-                    <p className="text-muted-foreground mt-2 text-sm">Upload, describe, and approve newsroom photography for publication.</p>
-                </div>
+            <div className="flex flex-col gap-5 p-4 sm:p-6">
+                <WorkspacePageHeading
+                    eyebrow="Photojournalism"
+                    title="Media library"
+                    description="Upload, describe, and approve newsroom photography for publication."
+                    icon={ImagePlus}
+                />
                 <Flash />
 
-                <form onSubmit={upload} className="border-border/80 bg-card grid max-w-3xl gap-4 rounded-2xl border p-5 shadow-sm sm:p-6">
-                    <div className="flex items-start gap-3">
+                <form
+                    onSubmit={upload}
+                    className="border-border/80 bg-card grid max-w-5xl gap-5 rounded-2xl border p-5 shadow-sm sm:p-6 lg:grid-cols-2"
+                >
+                    <div className="flex items-start gap-3 lg:col-span-2">
                         <span className="bg-primary/8 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
                             <UploadCloud className="size-5" aria-hidden="true" />
                         </span>
@@ -152,7 +157,7 @@ export default function Index({ items }: Props) {
                             <p className="text-muted-foreground mt-1 text-xs">JPEG, PNG or WebP · up to 8 MB</p>
                         </div>
                     </div>
-                    <div className="grid gap-1">
+                    <div className="grid gap-2 lg:col-span-2">
                         <Label htmlFor="file">Photo (JPEG, PNG or WebP, up to 8 MB)</Label>
                         <input
                             id="file"
@@ -161,33 +166,47 @@ export default function Index({ items }: Props) {
                             accept="image/jpeg,image/png,image/webp"
                             onChange={(e) => setData('file', e.target.files?.[0] ?? null)}
                             required
+                            className="border-input bg-background file:bg-primary file:text-primary-foreground block w-full cursor-pointer rounded-xl border border-dashed p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-xs file:font-semibold"
                         />
+                        <p className="text-muted-foreground text-xs">Choose a high-quality image. You can add its description and credit below.</p>
                         <InputError message={errors.file} />
                     </div>
-                    <div className="grid gap-1">
+                    <div className="grid gap-2">
                         <Label htmlFor="alt">Description for screen readers (required)</Label>
                         <Input id="alt" value={data.alt} onChange={(e) => setData('alt', e.target.value)} required maxLength={300} />
                         <InputError message={errors.alt} />
                     </div>
-                    <div className="grid gap-1">
+                    <div className="grid gap-2">
                         <Label htmlFor="caption">Caption</Label>
                         <Input id="caption" value={data.caption} onChange={(e) => setData('caption', e.target.value)} maxLength={500} />
                     </div>
-                    <div className="grid gap-1">
+                    <div className="grid gap-2">
                         <Label htmlFor="credit">Photographer credit</Label>
                         <Input id="credit" value={data.credit} onChange={(e) => setData('credit', e.target.value)} maxLength={150} />
                     </div>
-                    <p className="text-muted-foreground bg-muted/70 flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed">
+                    <p className="text-muted-foreground bg-muted/70 flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed lg:col-span-2">
                         <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
                         Uploads stay private until an editor approves them for public release. Location data and other hidden metadata are removed
                         automatically.
                     </p>
-                    <div>
-                        <Button type="submit" disabled={processing}>
+                    <div className="lg:col-span-2">
+                        <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                             <ImagePlus className="size-4" aria-hidden="true" /> {processing ? 'Uploading…' : 'Upload photo'}
                         </Button>
                     </div>
                 </form>
+
+                {items.data.length > 0 && (
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Approved and private uploads</p>
+                            <h2 className="font-display mt-1 text-xl font-semibold">Your photos</h2>
+                        </div>
+                        <p className="text-muted-foreground text-sm">
+                            {items.data.length} {items.data.length === 1 ? 'photo' : 'photos'} on this page
+                        </p>
+                    </div>
+                )}
 
                 {items.data.length === 0 ? (
                     <div className="border-border/80 bg-card rounded-2xl border px-6 py-10 text-center shadow-sm">

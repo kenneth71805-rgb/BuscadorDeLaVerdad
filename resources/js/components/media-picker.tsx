@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button';
+import { Link } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, Check } from 'lucide-react';
 
 export type PickerMedia = { id: number; url: string; alt: string; is_public: boolean };
 
@@ -28,15 +30,22 @@ export default function MediaPicker({ media, selected, onChange, single }: Props
 
     if (media.length === 0) {
         return (
-            <p className="text-muted-foreground text-sm">
-                The media library is empty. <a className="underline" href="/media">Upload photos first.</a>
-            </p>
+            <div className="border-border bg-muted/40 rounded-2xl border border-dashed px-5 py-8 text-center">
+                <p className="font-semibold">No photos available yet</p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                    Upload images to the{' '}
+                    <Link className="text-primary font-medium underline underline-offset-4" href="/media">
+                        media library
+                    </Link>{' '}
+                    first.
+                </p>
+            </div>
         );
     }
 
     return (
         <div className="grid gap-3">
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {media.map((m) => {
                     const on = selected.includes(m.id);
                     return (
@@ -45,33 +54,84 @@ export default function MediaPicker({ media, selected, onChange, single }: Props
                                 type="button"
                                 onClick={() => toggle(m.id)}
                                 aria-pressed={on}
-                                className={`flex w-28 flex-col items-center gap-1 rounded border p-2 text-xs ${on ? 'border-primary ring-primary ring-2' : ''}`}
+                                className={`group w-full overflow-hidden rounded-xl border p-2 text-left transition-[border-color,background-color,box-shadow] ${
+                                    on
+                                        ? 'border-primary bg-primary/5 ring-primary/40 ring-2'
+                                        : 'border-border bg-card hover:border-primary/40 hover:bg-accent/40'
+                                }`}
                             >
-                                <img src={m.url} alt={m.alt} className="aspect-[4/3] w-full rounded object-cover" loading="lazy" />
-                                <span>{on ? (single ? 'Selected' : `#${selected.indexOf(m.id) + 1}`) : m.is_public ? 'Approved' : 'Not approved'}</span>
+                                <span className="bg-muted relative mb-2 block overflow-hidden rounded-lg">
+                                    <img
+                                        src={m.url}
+                                        alt={m.alt}
+                                        className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                                        loading="lazy"
+                                    />
+                                    {on && (
+                                        <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold shadow-sm">
+                                            {single ? <Check className="size-3.5" aria-hidden="true" /> : selected.indexOf(m.id) + 1}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="block truncate text-xs font-medium">{m.alt || `Photo ${m.id}`}</span>
+                                <span
+                                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[0.62rem] font-semibold ${
+                                        m.is_public
+                                            ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'
+                                            : 'bg-muted text-muted-foreground'
+                                    }`}
+                                >
+                                    {m.is_public ? 'Approved' : 'Private'}
+                                </span>
                             </button>
                         </li>
                     );
                 })}
             </ul>
 
-            {!single && selected.length > 1 && (
-                <ol className="grid gap-1 text-sm">
-                    {selected.map((id, i) => (
-                        <li key={id} className="flex items-center gap-2">
-                            <span className="w-6">{i + 1}.</span>
-                            <span className="flex-1 truncate">{byId.get(id)?.alt ?? `Photo ${id}`}</span>
-                            <Button type="button" size="sm" variant="outline" aria-label="Move up" onClick={() => move(i, -1)} disabled={i === 0}>
-                                ↑
-                            </Button>
-                            <Button type="button" size="sm" variant="outline" aria-label="Move down" onClick={() => move(i, 1)} disabled={i === selected.length - 1}>
-                                ↓
-                            </Button>
-                        </li>
-                    ))}
-                </ol>
+            {!single && selected.length > 0 && (
+                <section className="border-border bg-muted/40 rounded-xl border p-3">
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <h3 className="text-sm font-semibold">Display order</h3>
+                        <span className="text-muted-foreground text-xs">{selected.length} selected</span>
+                    </div>
+                    <ol className="grid gap-2">
+                        {selected.map((id, i) => (
+                            <li key={id} className="border-border bg-card flex min-w-0 items-center gap-2 rounded-lg border p-2">
+                                <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold">
+                                    {i + 1}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-sm">{byId.get(id)?.alt ?? `Photo ${id}`}</span>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label={`Move ${byId.get(id)?.alt ?? `photo ${id}`} up`}
+                                    onClick={() => move(i, -1)}
+                                    disabled={i === 0}
+                                >
+                                    <ArrowUp className="size-4" aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label={`Move ${byId.get(id)?.alt ?? `photo ${id}`} down`}
+                                    onClick={() => move(i, 1)}
+                                    disabled={i === selected.length - 1}
+                                >
+                                    <ArrowDown className="size-4" aria-hidden="true" />
+                                </Button>
+                            </li>
+                        ))}
+                    </ol>
+                </section>
             )}
-            <p className="text-muted-foreground text-xs">Photos that are not approved for public release are saved but will not appear on the public site until an editor approves them.</p>
+            <p className="text-muted-foreground text-xs leading-relaxed">
+                Private photos can be selected, but they will not appear on the public site until an editor approves them.
+            </p>
         </div>
     );
 }

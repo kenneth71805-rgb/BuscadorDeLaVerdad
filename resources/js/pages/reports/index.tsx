@@ -31,7 +31,7 @@ export default function Reports(p: Props) {
         <AppLayout breadcrumbs={[{ title: 'Reports', href: '/reports' }]}>
             <Head title="Reports" />
             <div className="flex flex-col gap-8 p-4">
-                <div>
+                <div className="workspace-page-header">
                     <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Newsroom insights</p>
                     <h1 className="mt-1">Reports</h1>
                     <p className="text-muted-foreground mt-2 text-sm">Publishing activity, editorial turnaround, and readership at a glance.</p>

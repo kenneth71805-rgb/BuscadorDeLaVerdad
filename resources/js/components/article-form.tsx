@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link, useForm } from '@inertiajs/react';
+import { BookOpen, ImagePlus } from 'lucide-react';
 import { FormEventHandler, useEffect, useState } from 'react';
 
 export type ArticleDraft = { id: number; title: string; subtitle: string | null; body: string; category_id: number };
@@ -65,139 +66,181 @@ export default function ArticleForm({
     }
 
     return (
-        <form onSubmit={submit} className="flex max-w-3xl flex-col gap-5">
-            <div className="grid gap-2">
-                <Label htmlFor="category_id">Section</Label>
-                <select
-                    id="category_id"
-                    value={data.category_id}
-                    onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
-                    className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-                    required
-                >
-                    <option value="">Choose a section…</option>
-                    {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                            {c.name}
-                        </option>
-                    ))}
-                </select>
-                <InputError message={errors.category_id} />
-            </div>
-
-            <div className="grid gap-2">
-                <Label htmlFor="title">Headline</Label>
-                <Input id="title" value={data.title} onChange={(e) => setData('title', e.target.value)} maxLength={200} required />
-                <InputError message={errors.title} />
-            </div>
-
-            <div className="grid gap-2">
-                <Label htmlFor="subtitle">Subtitle (optional)</Label>
-                <Input id="subtitle" value={data.subtitle} onChange={(e) => setData('subtitle', e.target.value)} maxLength={300} />
-                <InputError message={errors.subtitle} />
-            </div>
-
-            <div className="grid gap-2">
-                <Label htmlFor="body">Article</Label>
-                <textarea
-                    id="body"
-                    value={data.body}
-                    onChange={(e) => setData('body', e.target.value)}
-                    rows={18}
-                    required
-                    className="border-input bg-background rounded-md border p-3 font-serif text-base leading-relaxed"
-                />
-                <p className="text-muted-foreground text-xs">
-                    Separate paragraphs with a blank line. Images and rich formatting are coming in a later stage.
-                </p>
-                <InputError message={errors.body} />
-            </div>
-
-            <fieldset className="grid gap-3">
-                <legend className="mb-1 px-1 text-sm font-semibold">
-                    Lead photo <span className="text-muted-foreground font-normal">(optional)</span>
-                </legend>
-                <p className="text-muted-foreground text-sm">
-                    Upload a photo directly from your device. New uploads are added to the{' '}
-                    <Link href="/media" className="text-primary font-medium underline">
-                        Media library
-                    </Link>{' '}
-                    and remain private until an editor approves them.
-                </p>
-                <div className="grid gap-2">
-                    <Label htmlFor="lead_photo">Choose image</Label>
-                    <Input
-                        id="lead_photo"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        aria-describedby="lead-photo-help"
-                        onChange={(event) => {
-                            const file = event.target.files?.[0] ?? null;
-                            setData('lead_photo', file);
-                            if (file) {
-                                setData('remove_lead_photo', false);
-                            } else {
-                                setData('lead_photo_alt', '');
-                            }
-                        }}
-                    />
-                    <p id="lead-photo-help" className="text-muted-foreground text-xs">
-                        JPEG, PNG, or WebP. Maximum file size: 8 MB.
-                    </p>
-                    <InputError message={errors.lead_photo} />
+        <form onSubmit={submit} className="grid max-w-6xl gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.8fr)]">
+            <section className="border-border/80 bg-card grid content-start gap-5 rounded-2xl border p-5 shadow-sm sm:p-6">
+                <div className="border-border flex items-start gap-3 border-b pb-4">
+                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                        <BookOpen className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Story draft</p>
+                        <h2 className="font-display mt-1 text-xl font-semibold">Write your article</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">Start with the headline, then add the full story.</p>
+                    </div>
                 </div>
-                {(uploadedPhotoPreview || leadPhoto) && !data.remove_lead_photo && (
-                    <div className="bg-background flex flex-wrap items-start gap-4 rounded-xl border p-3">
-                        <img
-                            src={uploadedPhotoPreview ?? leadPhoto?.url}
-                            alt={data.lead_photo ? 'Preview of selected lead photo' : (leadPhoto?.alt ?? '')}
-                            className="aspect-[4/3] w-40 rounded-lg object-cover"
+
+                <div className="grid gap-5">
+                    <div className="grid gap-2">
+                        <Label htmlFor="title">Headline</Label>
+                        <Input id="title" value={data.title} onChange={(e) => setData('title', e.target.value)} maxLength={200} required />
+                        <InputError message={errors.title} />
+                    </div>
+                    <div className="grid gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <Label htmlFor="subtitle">Subtitle</Label>
+                            <span className="text-muted-foreground text-xs">Optional</span>
+                        </div>
+                        <Input id="subtitle" value={data.subtitle} onChange={(e) => setData('subtitle', e.target.value)} maxLength={300} />
+                        <InputError message={errors.subtitle} />
+                    </div>
+                    <div className="grid gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <Label htmlFor="body">Article</Label>
+                            <span className="text-muted-foreground text-xs">{data.body.length} characters</span>
+                        </div>
+                        <textarea
+                            id="body"
+                            value={data.body}
+                            onChange={(e) => setData('body', e.target.value)}
+                            rows={20}
+                            required
+                            className="border-input bg-background focus-visible:ring-ring min-h-[26rem] w-full resize-y rounded-xl border p-4 font-serif text-base leading-relaxed focus-visible:ring-2 focus-visible:outline-none"
                         />
-                        <div className="grid min-w-56 flex-1 gap-2">
-                            {data.lead_photo ? (
-                                <>
-                                    <Label htmlFor="lead_photo_alt">Photo description for accessibility</Label>
-                                    <Input
-                                        id="lead_photo_alt"
-                                        value={data.lead_photo_alt}
-                                        onChange={(event) => setData('lead_photo_alt', event.target.value)}
-                                        maxLength={300}
-                                        required
-                                        placeholder="Describe what is shown in the photo"
-                                    />
-                                    <InputError message={errors.lead_photo_alt} />
-                                </>
-                            ) : (
-                                <p className="text-muted-foreground text-sm">
-                                    {hasLeadPhoto ? 'Current lead photo' : ''}
-                                    {leadPhoto?.alt ? ` — ${leadPhoto.alt}` : ''}
-                                </p>
-                            )}
+                        <p className="text-muted-foreground text-xs">
+                            Separate paragraphs with a blank line. Images and rich formatting are coming in a later stage.
+                        </p>
+                        <InputError message={errors.body} />
+                    </div>
+                </div>
+            </section>
+
+            <aside className="grid content-start gap-5">
+                <section className="border-border/80 bg-card grid gap-5 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="border-border flex items-start gap-3 border-b pb-4">
+                        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                            <BookOpen className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Story organization</p>
+                            <h2 className="font-display mt-1 text-xl font-semibold">Choose a section</h2>
                         </div>
                     </div>
-                )}
-                {hasLeadPhoto && (
-                    <label className="text-muted-foreground flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            checked={data.remove_lead_photo}
-                            onChange={(event) => setData('remove_lead_photo', event.target.checked)}
-                        />
-                        Remove the current lead photo
-                    </label>
-                )}
-                {!leadPhoto && hasLeadPhoto && !uploadedPhotoPreview && (
-                    <p className="text-muted-foreground text-xs">
-                        The current photo cannot be previewed with your access. You can still replace or remove it.
-                    </p>
-                )}
-            </fieldset>
+                    <div className="grid gap-2">
+                        <Label htmlFor="category_id">Section</Label>
+                        <select
+                            id="category_id"
+                            value={data.category_id}
+                            onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
+                            className="border-input bg-background h-11 rounded-xl border px-3.5 text-sm"
+                            required
+                        >
+                            <option value="">Choose a section</option>
+                            {categories.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                </option>
+                            ))}
+                        </select>
+                        <InputError message={errors.category_id} />
+                    </div>
+                </section>
 
-            <div>
-                <Button type="submit" disabled={processing}>
-                    {article ? 'Save changes' : 'Save draft'}
-                </Button>
-            </div>
+                <fieldset className="border-border/80 bg-card grid gap-4 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <legend className="sr-only">Lead photo</legend>
+                    <div className="border-border flex items-start gap-3 border-b pb-4">
+                        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                            <ImagePlus className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Optional</p>
+                            <h2 className="font-display mt-1 text-xl font-semibold">Lead photo</h2>
+                        </div>
+                    </div>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                        Upload a photo directly from your device. New uploads are added to the{' '}
+                        <Link href="/media" className="text-primary font-medium underline underline-offset-4">
+                            Media library
+                        </Link>{' '}
+                        and stay private until an editor approves them.
+                    </p>
+                    <div className="grid gap-2">
+                        <Label htmlFor="lead_photo">Choose image</Label>
+                        <Input
+                            id="lead_photo"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            aria-describedby="lead-photo-help"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0] ?? null;
+                                setData('lead_photo', file);
+                                if (file) {
+                                    setData('remove_lead_photo', false);
+                                } else {
+                                    setData('lead_photo_alt', '');
+                                }
+                            }}
+                            className="file:bg-primary file:text-primary-foreground h-auto cursor-pointer border-dashed py-3 file:mr-3 file:rounded-lg file:px-3 file:py-2 file:text-xs file:font-semibold"
+                        />
+                        <p id="lead-photo-help" className="text-muted-foreground text-xs">
+                            JPEG, PNG, or WebP · maximum 8 MB
+                        </p>
+                        <InputError message={errors.lead_photo} />
+                    </div>
+                    {(uploadedPhotoPreview || leadPhoto) && !data.remove_lead_photo && (
+                        <div className="border-border bg-background grid gap-3 rounded-xl border p-3">
+                            <img
+                                src={uploadedPhotoPreview ?? leadPhoto?.url}
+                                alt={data.lead_photo ? 'Preview of selected lead photo' : (leadPhoto?.alt ?? '')}
+                                className="aspect-[4/3] w-full rounded-lg object-cover"
+                            />
+                            <div className="grid gap-2">
+                                {data.lead_photo ? (
+                                    <>
+                                        <Label htmlFor="lead_photo_alt">Photo description for accessibility</Label>
+                                        <Input
+                                            id="lead_photo_alt"
+                                            value={data.lead_photo_alt}
+                                            onChange={(event) => setData('lead_photo_alt', event.target.value)}
+                                            maxLength={300}
+                                            required
+                                            placeholder="Describe what is shown in the photo"
+                                        />
+                                        <InputError message={errors.lead_photo_alt} />
+                                    </>
+                                ) : (
+                                    <p className="text-muted-foreground text-sm">
+                                        {hasLeadPhoto ? 'Current lead photo' : ''}
+                                        {leadPhoto?.alt ? ` — ${leadPhoto.alt}` : ''}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    {hasLeadPhoto && (
+                        <label className="border-border flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={data.remove_lead_photo}
+                                onChange={(event) => setData('remove_lead_photo', event.target.checked)}
+                                className="accent-primary size-4"
+                            />
+                            Remove the current lead photo
+                        </label>
+                    )}
+                    {!leadPhoto && hasLeadPhoto && !uploadedPhotoPreview && (
+                        <p className="text-muted-foreground text-xs">
+                            The current photo cannot be previewed with your access. You can still replace or remove it.
+                        </p>
+                    )}
+                </fieldset>
+
+                <div className="border-border/80 bg-card rounded-2xl border p-4 shadow-sm">
+                    <Button type="submit" disabled={processing} className="w-full">
+                        {article ? 'Save changes' : 'Save draft'}
+                    </Button>
+                    <p className="text-muted-foreground mt-3 text-center text-xs">You can continue editing your draft later.</p>
+                </div>
+            </aside>
         </form>
     );
 }

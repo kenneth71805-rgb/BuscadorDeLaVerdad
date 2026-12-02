@@ -34,7 +34,7 @@ export default function Index({ items, filters, statuses }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Assignments', href: '/assignments' }]}>
             <Head title="Assignments" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Planning & coverage</p>
                         <h1 className="mt-1">Assignments and deadlines</h1>

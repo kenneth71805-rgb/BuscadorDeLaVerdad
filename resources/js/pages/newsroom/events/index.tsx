@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatEventWhen } from '@/lib/status';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 type Row = {
@@ -43,7 +44,7 @@ export default function Index({ events, filters, display_timezone }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Events', href: '/newsroom/events' }]}>
             <Head title="Events" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Campus calendar</p>
                         <h1 className="mt-1">Events and coverage dates</h1>
@@ -90,42 +91,82 @@ export default function Index({ events, filters, display_timezone }: Props) {
                         Search
                     </Button>
                 </form>
-                <ul className="divide-y text-sm">
-                    {events.data.map((e) => (
-                        <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                            <span>
-                                <span className="font-semibold">{e.title}</span>
-                                <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
-                                    <span>{formatEventWhen(e.starts_at, e.is_all_day, display_timezone)}</span>
-                                    {e.location && <span>{e.location}</span>}
-                                    {e.archived_at && (
-                                        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                            Archived
-                                        </span>
-                                    )}
-                                    <span
-                                        className={`rounded-full px-2.5 py-1 font-semibold ${e.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
-                                    >
-                                        {e.is_public ? 'Public' : 'Staff only'}
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Schedule</p>
+                        <h2 className="font-display mt-1 text-xl font-semibold">Campus events</h2>
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                        {events.total} {events.total === 1 ? 'event' : 'events'} total
+                    </p>
+                </div>
+                {events.data.length === 0 ? (
+                    <div className="border-border/80 bg-card rounded-2xl border px-6 py-10 text-center shadow-sm">
+                        <span className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-2xl">
+                            <CalendarDays className="size-5" aria-hidden="true" />
+                        </span>
+                        <h3 className="font-display mt-3 text-lg font-semibold">{filters.q ? 'No matching events' : 'No events yet'}</h3>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {filters.q ? 'Try another search or clear the search field.' : 'Create an event to start planning campus coverage.'}
+                        </p>
+                    </div>
+                ) : (
+                    <ul className="grid gap-3 md:grid-cols-2">
+                        {events.data.map((e) => (
+                            <li key={e.id} className="border-border/80 bg-card flex min-w-0 flex-col gap-4 rounded-2xl border p-4 shadow-sm">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                                        <CalendarDays className="size-5" aria-hidden="true" />
                                     </span>
-                                </span>
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <Link href={`/newsroom/events/${e.id}/edit`} className="underline">
-                                    Edit
-                                </Link>
-                                <ArchiveAction
-                                    href={route('newsroom.events.archive', e.id)}
-                                    archived={Boolean(e.archived_at)}
-                                    noun={`event "${e.title}"`}
-                                />
-                            </div>
-                        </li>
-                    ))}
-                    {events.data.length === 0 && (
-                        <li className="text-muted-foreground py-6 text-center">{filters.q ? 'No events match this search.' : 'No events yet.'}</li>
-                    )}
-                </ul>
+                                    <div className="min-w-0 flex-1">
+                                        <Link
+                                            href={`/newsroom/events/${e.id}/edit`}
+                                            className="font-display hover:text-primary block text-lg leading-snug font-semibold underline-offset-4 hover:underline"
+                                        >
+                                            {e.title}
+                                        </Link>
+                                        <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
+                                            <span>{formatEventWhen(e.starts_at, e.is_all_day, display_timezone)}</span>
+                                        </p>
+                                        {e.location && (
+                                            <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
+                                                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                                                <span className="truncate">{e.location}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="border-border mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                                    <div className="flex flex-wrap gap-2">
+                                        {e.archived_at && (
+                                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                                Archived
+                                            </span>
+                                        )}
+                                        <span
+                                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${e.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
+                                        >
+                                            {e.is_public ? 'Public' : 'Staff only'}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Link
+                                            href={`/newsroom/events/${e.id}/edit`}
+                                            className="text-primary text-sm font-semibold underline-offset-4 hover:underline"
+                                        >
+                                            Edit
+                                        </Link>
+                                        <ArchiveAction
+                                            href={route('newsroom.events.archive', e.id)}
+                                            archived={Boolean(e.archived_at)}
+                                            noun={`event "${e.title}"`}
+                                        />
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 {events.total > 0 && (
                     <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
                         {events.links

@@ -1,5 +1,7 @@
 import PublicLayout, { Card, NavCategory, formatDate } from '@/components/public-layout';
+import { PublicPageIntro } from '@/components/public-page-chrome';
 import { Head, Link } from '@inertiajs/react';
+import { Search as SearchIcon } from 'lucide-react';
 
 type Props = {
     nav: NavCategory[];
@@ -11,7 +13,12 @@ export default function Search({ nav, q, results }: Props) {
     return (
         <PublicLayout nav={nav}>
             <Head title={q ? `Search: ${q}` : 'Search'} />
-            <h1 className="font-display text-forest border-ink border-b-2 pb-2 text-4xl font-semibold">Search</h1>
+            <PublicPageIntro
+                eyebrow="Explore the newsroom"
+                title="Search"
+                description="Find published stories and reporting from the Los Sueños newsroom."
+                icon={SearchIcon}
+            />
 
             {results === null ? (
                 <p className="text-ink-soft mt-6">Type at least two characters in the search box above.</p>

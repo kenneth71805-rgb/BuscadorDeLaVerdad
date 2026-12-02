@@ -25,7 +25,7 @@ export default function Index({ items, status }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Inbox', href: '/inbox' }]}>
             <Head title="Inbox" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="flex items-center gap-3">
+                <div className="workspace-page-header flex items-center gap-3">
                     <span className="bg-primary/8 text-primary flex size-11 items-center justify-center rounded-xl">
                         <Inbox className="size-5" aria-hidden="true" />
                     </span>

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
+import { CalendarClock, ClipboardList, Users } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 export type AssignmentData = {
@@ -37,84 +38,118 @@ export default function AssignmentForm({ assignment, categories, staff, readOnly
         else post(route('assignments.store'));
     };
 
-    const select = 'border-input bg-background h-10 rounded-md border px-3 text-sm';
+    const select = 'border-input bg-background h-11 rounded-xl border px-3.5 text-sm';
 
     return (
-        <form onSubmit={submit} className="flex max-w-xl flex-col gap-5">
-            <fieldset disabled={readOnly} className="flex flex-col gap-5">
-                <div className="grid gap-2">
-                    <Label htmlFor="title">What needs to be done</Label>
-                    <Input id="title" value={data.title} onChange={(e) => setData('title', e.target.value)} required maxLength={150} />
-                    <InputError message={errors.title} />
+        <form onSubmit={submit} className="grid max-w-6xl gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+            <fieldset disabled={readOnly} className="border-border/80 bg-card grid content-start gap-5 rounded-2xl border p-5 shadow-sm sm:p-6">
+                <div className="border-border flex items-start gap-3 border-b pb-4">
+                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                        <ClipboardList className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Assignment brief</p>
+                        <h2 className="font-display mt-1 text-xl font-semibold">What needs to move forward?</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">Give the assignee enough context to get started.</p>
+                    </div>
                 </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="description">Details (optional)</Label>
-                    <textarea
-                        id="description"
-                        value={data.description}
-                        onChange={(e) => setData('description', e.target.value)}
-                        rows={4}
-                        maxLength={2000}
-                        className="border-input bg-background rounded-md border p-2 text-sm"
-                    />
-                    <InputError message={errors.description} />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="category_id">Section</Label>
-                    <select
-                        id="category_id"
-                        className={select}
-                        value={data.category_id}
-                        onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
-                        required
-                    >
-                        <option value="">Choose…</option>
-                        {categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                                {c.name}
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={errors.category_id} />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="assigned_to">Assign to</Label>
-                    <select
-                        id="assigned_to"
-                        className={select}
-                        value={data.assigned_to}
-                        onChange={(e) => setData('assigned_to', e.target.value === '' ? '' : Number(e.target.value))}
-                        required
-                    >
-                        <option value="">Choose…</option>
-                        {staff.map((s) => (
-                            <option key={s.id} value={s.id}>
-                                {s.name} ({s.role})
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={errors.assigned_to} />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="due_at">Deadline</Label>
-                    <input
-                        id="due_at"
-                        type="datetime-local"
-                        value={data.due_at}
-                        onChange={(e) => setData('due_at', e.target.value)}
-                        required
-                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-                    />
-                    <InputError message={errors.due_at} />
+                <div className="grid gap-5">
+                    <div className="grid gap-2">
+                        <Label htmlFor="title">Assignment title</Label>
+                        <Input id="title" value={data.title} onChange={(e) => setData('title', e.target.value)} required maxLength={150} />
+                        <InputError message={errors.title} />
+                    </div>
+                    <div className="grid gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <Label htmlFor="description">Details</Label>
+                            <span className="text-muted-foreground text-xs">Optional</span>
+                        </div>
+                        <textarea
+                            id="description"
+                            value={data.description}
+                            onChange={(e) => setData('description', e.target.value)}
+                            rows={5}
+                            maxLength={2000}
+                            className="border-input bg-background focus-visible:ring-ring w-full resize-y rounded-xl border px-3 py-2.5 text-sm leading-6 focus-visible:ring-2 focus-visible:outline-none"
+                        />
+                        <InputError message={errors.description} />
+                    </div>
                 </div>
             </fieldset>
-            {!readOnly && (
-                <div>
-                    <Button type="submit" disabled={processing}>
-                        {assignment ? 'Save changes' : 'Create assignment'}
-                    </Button>
-                </div>
-            )}
+
+            <div className="grid content-start gap-5">
+                <section className="border-border/80 bg-card grid gap-5 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="border-border flex items-start gap-3 border-b pb-4">
+                        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                            <Users className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Ownership & timing</p>
+                            <h2 className="font-display mt-1 text-xl font-semibold">Plan the coverage</h2>
+                        </div>
+                    </div>
+                    <fieldset disabled={readOnly} className="grid gap-5">
+                        <div className="grid gap-2">
+                            <Label htmlFor="category_id">Section</Label>
+                            <select
+                                id="category_id"
+                                className={select}
+                                value={data.category_id}
+                                onChange={(e) => setData('category_id', e.target.value === '' ? '' : Number(e.target.value))}
+                                required
+                            >
+                                <option value="">Choose a section</option>
+                                {categories.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={errors.category_id} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="assigned_to">Assign to</Label>
+                            <select
+                                id="assigned_to"
+                                className={select}
+                                value={data.assigned_to}
+                                onChange={(e) => setData('assigned_to', e.target.value === '' ? '' : Number(e.target.value))}
+                                required
+                            >
+                                <option value="">Choose a teammate</option>
+                                {staff.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                        {s.name} ({s.role})
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={errors.assigned_to} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="due_at">Deadline</Label>
+                            <input
+                                id="due_at"
+                                type="datetime-local"
+                                value={data.due_at}
+                                onChange={(e) => setData('due_at', e.target.value)}
+                                required
+                                className={select}
+                            />
+                            <InputError message={errors.due_at} />
+                        </div>
+                    </fieldset>
+                </section>
+
+                {!readOnly && (
+                    <div className="border-border/80 bg-card rounded-2xl border p-4 shadow-sm">
+                        <Button type="submit" disabled={processing} className="w-full">
+                            <CalendarClock className="size-4" aria-hidden="true" />
+                            {assignment ? 'Save changes' : 'Create assignment'}
+                        </Button>
+                        <p className="text-muted-foreground mt-3 text-center text-xs">The assignee can update the assignment as work progresses.</p>
+                    </div>
+                )}
+            </div>
         </form>
     );
 }

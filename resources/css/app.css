@@ -673,6 +673,44 @@
     box-shadow: 0 12px 30px -26px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
+.workspace-content .workspace-page-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+    border-radius: 1rem;
+    background:
+        radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--sidebar-primary) 14%, transparent), transparent 38%),
+        linear-gradient(115deg, color-mix(in srgb, var(--primary) 5%, var(--card)), var(--card) 68%);
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    box-shadow: 0 12px 30px -26px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.workspace-content .workspace-page-header::before {
+    position: absolute;
+    inset: 1.25rem auto 1.25rem 0;
+    width: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--sidebar-primary) 38%, transparent));
+    content: '';
+}
+
+.workspace-content .workspace-page-header::after {
+    position: absolute;
+    z-index: -1;
+    top: -7rem;
+    right: -5rem;
+    width: 14rem;
+    height: 14rem;
+    border: 1px solid color-mix(in srgb, var(--sidebar-primary) 14%, transparent);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 1.25rem color-mix(in srgb, var(--sidebar-primary) 4%, transparent),
+        0 0 0 2.5rem color-mix(in srgb, var(--sidebar-primary) 3%, transparent);
+    content: '';
+    pointer-events: none;
+}
+
 .workspace-content .workspace-stat {
     position: relative;
     overflow: hidden;

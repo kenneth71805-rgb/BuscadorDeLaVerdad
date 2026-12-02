@@ -1,6 +1,8 @@
 import CategoryForm from '@/components/category-form';
+import WorkspacePageHeading from '@/components/workspace-page-heading';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
+import { Folder } from 'lucide-react';
 
 export default function Create() {
     return (
@@ -11,8 +13,13 @@ export default function Create() {
             ]}
         >
             <Head title="New section" />
-            <div className="p-4">
-                <h1 className="mb-6 text-2xl font-semibold">New section</h1>
+            <div className="space-y-5 p-4 sm:p-6">
+                <WorkspacePageHeading
+                    eyebrow="Editorial structure"
+                    title="New section"
+                    description="Create a section for organizing stories and navigating the public site."
+                    icon={Folder}
+                />
                 <CategoryForm />
             </div>
         </AppLayout>
