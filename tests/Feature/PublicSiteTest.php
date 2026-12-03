@@ -19,6 +19,16 @@ it('shows a purposeful empty state when nothing is published', function () {
         ->component('site/home')->where('lead', null)->has('latest', 0)->has('sections', 0));
 });
 
+it('serves the terms and conditions page', function () {
+    $this->get('/terms-of-use')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('site/legal')->where('pageType', 'terms'));
+});
+
+it('serves the privacy policy page', function () {
+    $this->get('/privacy-policy')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('site/legal')->where('pageType', 'privacy'));
+});
+
 it('shows published stories on the home page, newest as the lead', function () {
     $cat = Category::factory()->create();
     pubStory($cat, S::Published, now()->subDays(2), ['title' => 'Older story']);

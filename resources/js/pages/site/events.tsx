@@ -268,16 +268,26 @@ export default function Events({ nav, month, monthLabel, displayTimezone, previo
                     </div>
                 </section>
 
-                <section aria-labelledby="upcoming-heading">
-                    <div className="mb-4">
-                        <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.12em] uppercase">What is next</p>
-                        <h2 id="upcoming-heading" className="font-display text-ink mt-1 text-2xl font-semibold">
-                            Upcoming events
-                        </h2>
-                    </div>
+                <section
+                    aria-labelledby="upcoming-heading"
+                    className="border-paper-edge overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)]"
+                >
+                    <header className="bg-forest-deep border-b border-white/10 px-5 py-5 text-white sm:px-6">
+                        <p className="font-sans text-[0.62rem] font-bold tracking-[0.16em] text-white/65 uppercase">What is next</p>
+                        <div className="mt-1 flex items-end justify-between gap-4">
+                            <h2 id="upcoming-heading" className="font-display text-2xl font-semibold sm:text-[1.75rem]">
+                                Upcoming events
+                            </h2>
+                            {upcomingEvents.length > 0 && (
+                                <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-sans text-[0.68rem] font-bold text-white/80">
+                                    {upcomingEvents.length} {upcomingEvents.length === 1 ? 'event' : 'events'}
+                                </span>
+                            )}
+                        </div>
+                    </header>
 
                     {events.data.length === 0 ? (
-                        <div className="border-paper-edge rounded-2xl border bg-white/80 px-5 py-10 text-center shadow-sm">
+                        <div className="px-5 py-10 text-center">
                             <span className="bg-paper-edge text-forest mx-auto flex size-11 items-center justify-center rounded-2xl">
                                 <Sparkles aria-hidden="true" className="size-5" />
                             </span>
@@ -287,19 +297,25 @@ export default function Events({ nav, month, monthLabel, displayTimezone, previo
                             </p>
                         </div>
                     ) : (
-                        <div ref={eventListRef} className="max-h-[40rem] overflow-y-auto overscroll-contain pr-2">
-                            <ul className="grid gap-3">
+                        <div
+                            ref={eventListRef}
+                            className="max-h-[40rem] overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
+                            style={{ scrollbarColor: 'rgba(20,83,45,.35) transparent', scrollbarWidth: 'thin' }}
+                        >
+                            <ul className="divide-paper-edge divide-y">
                                 {upcomingEvents.map((event) => (
                                     <li
                                         key={`${event.title}-${event.starts_at}`}
-                                        className="border-paper-edge rounded-2xl border bg-white/80 p-4 shadow-sm sm:p-5"
+                                        className="group py-4 first:pt-2 last:pb-2 sm:py-5"
                                     >
                                         {event.category && (
                                             <span className="bg-paper-edge/70 text-brass-text inline-flex rounded-full px-3 py-1 font-sans text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
                                                 {event.category}
                                             </span>
                                         )}
-                                        <h3 className="font-display text-ink mt-2 text-xl leading-snug font-semibold">{event.title}</h3>
+                                        <h3 className="font-display text-ink mt-2 text-xl leading-snug font-semibold transition-colors group-hover:text-forest">
+                                            {event.title}
+                                        </h3>
                                         <p className="text-ink-soft mt-3 flex items-start gap-2 font-sans text-sm leading-6">
                                             <Clock3 aria-hidden="true" className="text-forest mt-1 size-4 shrink-0" />
                                             <span>{when(event.starts_at, event.is_all_day, displayTimezone)}</span>

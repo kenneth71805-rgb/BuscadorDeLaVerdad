@@ -2,7 +2,7 @@ import InputError from '@/components/input-error';
 import PublicLayout, { NavCategory } from '@/components/public-layout';
 import { PublicPageIntro } from '@/components/public-page-chrome';
 import { type SharedData } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Facebook, Instagram, Mail, MapPin, MessageCircle, Send } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
@@ -13,7 +13,17 @@ type Props = {
 };
 
 export default function Contact({ nav, info, types }: Props) {
-    const { flash } = usePage<SharedData>().props;
+    const page = usePage<SharedData>();
+    const { flash } = page.props;
+    const query = new URLSearchParams(page.url.split('?')[1] ?? '');
+    const correctionTitle = query.get('article_title')?.slice(0, 200) ?? '';
+    const requestedArticleUrl = query.get('article_url') ?? '';
+    const correctionArticleUrl = requestedArticleUrl.startsWith('/') && !requestedArticleUrl.startsWith('//') ? requestedArticleUrl : '';
+    const hasCorrectionContext = query.get('type') === 'correction' && correctionTitle.length > 0 && correctionArticleUrl.length > 0;
+    const initialType = query.get('type') === 'correction' && types.correction ? 'correction' : 'general';
+    const initialMessage = hasCorrectionContext
+        ? `Correction request for: ${correctionTitle}\nArticle: ${correctionArticleUrl}\n\nPlease describe the error:\n`
+        : '';
     const { data, setData, post, processing, errors, reset } = useForm<{
         name: string;
         email: string;
@@ -24,8 +34,8 @@ export default function Contact({ nav, info, types }: Props) {
     }>({
         name: '',
         email: '',
-        type: 'general',
-        message: '',
+        type: initialType,
+        message: initialMessage,
         consent: false,
         website: '', // honeypot
     });
@@ -138,6 +148,19 @@ export default function Contact({ nav, info, types }: Props) {
                         <p role="status" className="rounded-xl border border-green-700/30 bg-green-50 px-4 py-3 text-sm text-green-900">
                             {flash.success}
                         </p>
+                    )}
+                    {hasCorrectionContext && (
+                        <div className="border-forest/15 bg-forest/5 rounded-xl border p-4">
+                            <p className="text-forest font-sans text-[0.65rem] font-bold tracking-[0.12em] uppercase">Reporting an issue with</p>
+                            <Link
+                                href={correctionArticleUrl}
+                                className="text-ink hover:text-forest mt-1 inline-flex items-center gap-1 font-display text-lg font-semibold underline decoration-forest/25 underline-offset-4"
+                            >
+                                {correctionTitle}
+                                <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                            </Link>
+                            <p className="text-ink-soft mt-1 font-sans text-xs">We’ve added this article’s link to your message.</p>
+                        </div>
                     )}
 
                     <div>

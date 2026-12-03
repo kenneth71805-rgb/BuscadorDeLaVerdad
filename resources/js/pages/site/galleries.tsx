@@ -25,43 +25,54 @@ export default function Galleries({ nav, galleries }: Props) {
                 />
             ) : (
                 <>
-                    <div className="mt-9 flex flex-wrap items-end justify-between gap-3">
-                        <div>
-                            <p className="text-brass-text font-sans text-[0.65rem] font-semibold tracking-[0.15em] uppercase">Explore the archive</p>
-                            <h2 className="font-display text-forest mt-1 text-2xl font-semibold">Latest collections</h2>
+                    <div className="border-forest mt-10 flex items-end justify-between gap-4 border-t-2 pt-5">
+                        <div className="flex items-center gap-3">
+                            <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
+                            <div>
+                                <p className="text-brass-text font-sans text-[0.62rem] font-semibold tracking-[0.15em] uppercase">Explore the archive</p>
+                                <h2 className="font-display text-forest mt-1 text-3xl font-semibold">Latest collections</h2>
+                            </div>
                         </div>
-                        <p className="text-ink-soft text-sm">Select a collection to view its photos.</p>
+                        <p className="text-ink-soft hidden text-sm sm:block">Select a collection to view its photos.</p>
                     </div>
-                    <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {galleries.data.map((g) => (
-                            <li key={g.url}>
+                    <ul className={`mt-6 grid gap-5 ${galleries.data.length === 1 ? 'md:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+                        {galleries.data.map((g, index) => (
+                            <li key={g.url} className={galleries.data.length === 1 ? 'md:max-w-[52rem]' : ''}>
                                 <Link
                                     href={g.url}
-                                    className="group border-paper-edge focus-visible:ring-forest hover:border-forest/30 block h-full overflow-hidden rounded-2xl border bg-white/80 shadow-[0_14px_38px_-28px_rgba(20,30,20,0.5)] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-[0_24px_50px_-28px_rgba(20,30,20,0.35)] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none"
+                                    className="group border-paper-edge focus-visible:ring-forest block h-full overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:border-forest/30 hover:shadow-[0_26px_52px_-30px_rgba(20,83,45,0.38)] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none"
                                 >
-                                    <div className="bg-paper-edge relative aspect-[4/3] overflow-hidden">
+                                    <div className="bg-paper-edge relative overflow-hidden">
                                         <img
                                             src={g.cover.url}
                                             alt={g.cover.alt}
                                             loading="lazy"
-                                            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                                            className={`${galleries.data.length === 1 ? 'aspect-[16/8]' : 'aspect-[4/3]'} h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transition-none`}
                                         />
-                                        <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-black/55 px-3 py-1.5 font-sans text-xs font-semibold text-white shadow-sm backdrop-blur-sm">
+                                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-deep/35 via-transparent to-transparent" />
+                                        <span className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-forest-deep/75 px-3.5 py-2 font-sans text-xs font-bold text-white shadow-lg backdrop-blur-md">
                                             <Images aria-hidden="true" className="size-3.5" />
                                             {g.count} {g.count === 1 ? 'photo' : 'photos'}
                                         </span>
                                     </div>
-                                    <div className="flex items-start justify-between gap-4 p-5">
+                                    <div className="flex items-start justify-between gap-5 p-5 sm:p-6">
                                         <div className="min-w-0">
-                                            <h3 className="font-display text-ink group-hover:text-forest text-xl leading-snug font-semibold transition-colors">
+                                            <p className="text-brass-text font-sans text-[0.62rem] font-bold tracking-[0.12em] uppercase">
+                                                Collection {String(index + 1).padStart(2, '0')}
+                                            </p>
+                                            <h3 className="font-display text-ink group-hover:text-forest mt-2 text-2xl leading-[1.08] font-semibold transition-colors">
                                                 {g.title}
                                             </h3>
                                             {g.description && <p className="text-ink-soft mt-2 line-clamp-2 text-sm leading-6">{g.description}</p>}
-                                            <p className="text-ink-soft mt-3 font-sans text-xs">{formatDate(g.published_at)}</p>
+                                            {g.published_at && (
+                                                <p className="text-ink-soft mt-4 border-t border-paper-edge pt-3 font-sans text-[0.68rem]">
+                                                    Published {formatDate(g.published_at)}
+                                                </p>
+                                            )}
                                         </div>
                                         <span
                                             aria-hidden="true"
-                                            className="border-paper-edge text-forest group-hover:border-forest group-hover:bg-forest mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border transition-[background-color,color,transform] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none"
+                                            className="border-paper-edge text-forest group-hover:border-forest group-hover:bg-forest mt-1 flex size-11 shrink-0 items-center justify-center rounded-full border transition-[background-color,color,transform] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none"
                                         >
                                             <ArrowUpRight className="size-4" />
                                         </span>
@@ -72,11 +83,19 @@ export default function Galleries({ nav, galleries }: Props) {
                     </ul>
                 </>
             )}
-            <nav aria-label="Pagination" className="mt-6 flex flex-wrap gap-2 text-sm">
+            <nav aria-label="Pagination" className="mt-8 flex flex-wrap gap-2 font-sans text-sm">
                 {galleries.links
                     .filter((l) => l.url)
                     .map((l) => (
-                        <Link key={l.label} href={l.url!} className={`border px-3 py-1 ${l.active ? 'bg-forest text-white' : ''}`}>
+                        <Link
+                            key={l.label}
+                            href={l.url!}
+                            className={`flex h-10 min-w-10 items-center justify-center rounded-full border px-3 font-semibold transition-colors ${
+                                l.active
+                                    ? 'border-forest bg-forest text-white'
+                                    : 'border-paper-edge text-forest hover:border-forest hover:bg-forest hover:text-white'
+                            }`}
+                        >
                             {pageLabel(l.label)}
                         </Link>
                     ))}

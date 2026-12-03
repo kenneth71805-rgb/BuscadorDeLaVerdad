@@ -1,5 +1,6 @@
 import AssistantWidget from '@/components/assistant-widget';
 import BrandMark from '@/components/brand-mark';
+import { FooterLegalDialog } from '@/components/legal-documents';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -339,13 +340,78 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
 
             {assistant && <AssistantWidget />}
 
-            <footer className="bg-forest mt-16 text-white">
-                <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <footer className="bg-forest-deep mt-16 text-white">
+                <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_0.6fr_0.6fr] lg:px-8">
                     <div>
-                        <p className="font-display text-lg">Los Sueños</p>
-                        <p className="mt-1 text-white/70">Buscador De La Verdad · Kolehiyo ng Lungsod ng Dasmariñas</p>
+                        <Link href="/" className="flex items-center gap-3">
+                            <BrandMark className="h-12 w-auto" />
+                            <span className="flex flex-col">
+                                <span className="font-display text-2xl leading-none">Los Sueños</span>
+                                <span className="mt-1.5 font-sans text-[0.58rem] font-semibold tracking-[0.22em] text-white/65 uppercase">
+                                    Buscador De La Verdad
+                                </span>
+                            </span>
+                        </Link>
+                        <p className="mt-5 max-w-md font-serif text-sm leading-6 text-white/65">
+                            Official student publication of Kolehiyo ng Lungsod ng Dasmariñas.
+                        </p>
                     </div>
-                    <p className="text-white/70">© {new Date().getFullYear()} Official student publication</p>
+                    <nav aria-label="Publication links">
+                        <p className="font-sans text-[0.62rem] font-semibold tracking-[0.16em] text-white/50 uppercase">Publication</p>
+                        <ul className="mt-4 space-y-3 font-sans text-sm">
+                            <li>
+                                <Link href="/" className="text-white/75 hover:text-white">
+                                    Home
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/about" className="text-white/75 hover:text-white">
+                                    About
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/contact" className="text-white/75 hover:text-white">
+                                    Contact
+                                </Link>
+                            </li>
+                        </ul>
+                    </nav>
+                    <nav aria-label="Archive links">
+                        <p className="font-sans text-[0.62rem] font-semibold tracking-[0.16em] text-white/50 uppercase">Explore</p>
+                        <ul className="mt-4 space-y-3 font-sans text-sm">
+                            <li>
+                                <Link href="/archives" className="text-white/75 hover:text-white">
+                                    Archives
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/issues" className="text-white/75 hover:text-white">
+                                    Issues
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/galleries" className="text-white/75 hover:text-white">
+                                    Photo galleries
+                                </Link>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                <div className="border-t border-white/10">
+                    <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 font-sans text-xs text-white/55 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-8">
+                        <p>© {new Date().getFullYear()} Los Sueños</p>
+                        <nav aria-label="Legal" className="md:justify-self-center">
+                            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                                <li>
+                                    <FooterLegalDialog documentType="terms" />
+                                </li>
+                                <li>
+                                    <FooterLegalDialog documentType="privacy" />
+                                </li>
+                            </ul>
+                        </nav>
+                        <p className="md:justify-self-end md:text-right">Official student publication · Kolehiyo ng Lungsod ng Dasmariñas</p>
+                    </div>
                 </div>
             </footer>
         </div>

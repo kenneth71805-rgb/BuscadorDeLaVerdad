@@ -42,6 +42,8 @@ Route::get('robots.txt', Site\RobotsController::class)->name('site.robots');
 Route::get('about', Site\AboutController::class)->name('site.about');
 Route::get('contact', [Site\ContactController::class, 'show'])->name('site.contact');
 Route::post('contact', [Site\ContactController::class, 'store'])->middleware('throttle:contact')->name('site.contact.store');
+Route::get('terms-of-use', [Site\LegalController::class, 'terms'])->name('site.terms');
+Route::get('privacy-policy', [Site\LegalController::class, 'privacy'])->name('site.privacy');
 
 // Public reading routes. Keep these LAST: they are catch-alls for /{section} and /{section}/{story}.
 Route::get('search', Site\SearchController::class)->name('site.search');

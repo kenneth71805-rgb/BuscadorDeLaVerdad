@@ -243,7 +243,7 @@ export default function AssistantWidget() {
                     ref={triggerRef}
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="bg-forest hover:bg-forest-deep focus-visible:ring-forest/40 inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold text-white shadow-[0_8px_28px_-10px_rgba(13,56,32,0.8)] transition-[background-color,transform] hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:outline-none"
+                    className="border-forest/10 text-forest hover:bg-white focus-visible:ring-forest/40 inline-flex min-h-11 items-center gap-2 rounded-full border bg-white/95 px-4 font-sans text-xs font-semibold shadow-[0_8px_24px_-12px_rgba(13,56,32,0.55)] backdrop-blur transition-[background-color,transform] hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:outline-none"
                     aria-haspopup="dialog"
                     aria-expanded={open}
                 >
