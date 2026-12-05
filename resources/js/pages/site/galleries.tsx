@@ -1,12 +1,11 @@
 import PublicLayout, { NavCategory, formatDate } from '@/components/public-layout';
 import { PublicEmptyState, PublicPageIntro } from '@/components/public-page-chrome';
+import PublicPagination from '@/components/public-pagination';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowUpRight, Camera, Images } from 'lucide-react';
 
 type G = { title: string; description: string | null; url: string; count: number; cover: { url: string; alt: string }; published_at: string | null };
 type Props = { nav: NavCategory[]; galleries: { data: G[]; links: { url: string | null; label: string; active: boolean }[] } };
-const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
-
 export default function Galleries({ nav, galleries }: Props) {
     return (
         <PublicLayout nav={nav}>
@@ -29,7 +28,9 @@ export default function Galleries({ nav, galleries }: Props) {
                         <div className="flex items-center gap-3">
                             <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
                             <div>
-                                <p className="text-brass-text font-sans text-[0.62rem] font-semibold tracking-[0.15em] uppercase">Explore the archive</p>
+                                <p className="text-brass-text font-sans text-[0.62rem] font-semibold tracking-[0.15em] uppercase">
+                                    Explore the archive
+                                </p>
                                 <h2 className="font-display text-forest mt-1 text-3xl font-semibold">Latest collections</h2>
                             </div>
                         </div>
@@ -40,7 +41,7 @@ export default function Galleries({ nav, galleries }: Props) {
                             <li key={g.url} className={galleries.data.length === 1 ? 'md:max-w-[52rem]' : ''}>
                                 <Link
                                     href={g.url}
-                                    className="group border-paper-edge focus-visible:ring-forest block h-full overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:border-forest/30 hover:shadow-[0_26px_52px_-30px_rgba(20,83,45,0.38)] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none"
+                                    className="group border-paper-edge focus-visible:ring-forest hover:border-forest/30 block h-full overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_26px_52px_-30px_rgba(20,83,45,0.38)] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none"
                                 >
                                     <div className="bg-paper-edge relative overflow-hidden">
                                         <img
@@ -49,8 +50,11 @@ export default function Galleries({ nav, galleries }: Props) {
                                             loading="lazy"
                                             className={`${galleries.data.length === 1 ? 'aspect-[16/8]' : 'aspect-[4/3]'} h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transition-none`}
                                         />
-                                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-deep/35 via-transparent to-transparent" />
-                                        <span className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-forest-deep/75 px-3.5 py-2 font-sans text-xs font-bold text-white shadow-lg backdrop-blur-md">
+                                        <div
+                                            aria-hidden="true"
+                                            className="from-forest-deep/35 absolute inset-0 bg-gradient-to-t via-transparent to-transparent"
+                                        />
+                                        <span className="bg-forest-deep/75 absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3.5 py-2 font-sans text-xs font-bold text-white shadow-lg backdrop-blur-md">
                                             <Images aria-hidden="true" className="size-3.5" />
                                             {g.count} {g.count === 1 ? 'photo' : 'photos'}
                                         </span>
@@ -65,7 +69,7 @@ export default function Galleries({ nav, galleries }: Props) {
                                             </h3>
                                             {g.description && <p className="text-ink-soft mt-2 line-clamp-2 text-sm leading-6">{g.description}</p>}
                                             {g.published_at && (
-                                                <p className="text-ink-soft mt-4 border-t border-paper-edge pt-3 font-sans text-[0.68rem]">
+                                                <p className="text-ink-soft border-paper-edge mt-4 border-t pt-3 font-sans text-[0.68rem]">
                                                     Published {formatDate(g.published_at)}
                                                 </p>
                                             )}
@@ -83,23 +87,7 @@ export default function Galleries({ nav, galleries }: Props) {
                     </ul>
                 </>
             )}
-            <nav aria-label="Pagination" className="mt-8 flex flex-wrap gap-2 font-sans text-sm">
-                {galleries.links
-                    .filter((l) => l.url)
-                    .map((l) => (
-                        <Link
-                            key={l.label}
-                            href={l.url!}
-                            className={`flex h-10 min-w-10 items-center justify-center rounded-full border px-3 font-semibold transition-colors ${
-                                l.active
-                                    ? 'border-forest bg-forest text-white'
-                                    : 'border-paper-edge text-forest hover:border-forest hover:bg-forest hover:text-white'
-                            }`}
-                        >
-                            {pageLabel(l.label)}
-                        </Link>
-                    ))}
-            </nav>
+            {galleries.data.length > 0 && <PublicPagination links={galleries.links} />}
         </PublicLayout>
     );
 }

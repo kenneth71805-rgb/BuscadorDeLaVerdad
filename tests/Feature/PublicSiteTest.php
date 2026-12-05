@@ -38,6 +38,42 @@ it('shows published stories on the home page, newest as the lead', function () {
         ->where('lead.title', 'Newest story')->has('latest', 1)->where('latest.0.title', 'Older story'));
 });
 
+it('provides a bounded set of recent stories for homepage pagination', function () {
+    $category = Category::factory()->create();
+
+    foreach (range(0, 9) as $daysAgo) {
+        pubStory($category, S::Published, now()->subDays($daysAgo), ['title' => "Story {$daysAgo}"]);
+    }
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('lead.title', 'Story 0')
+        ->has('latest', 8)
+        ->where('latest.0.title', 'Story 1')
+        ->where('latest.7.title', 'Story 8'));
+});
+
+it('keeps homepage story previews unique and limits sections to the most recently active', function () {
+    $news = Category::factory()->create(['name' => 'News', 'show_in_nav' => true]);
+    $sports = Category::factory()->create(['name' => 'Sports', 'show_in_nav' => true]);
+
+    foreach (range(0, 10) as $daysAgo) {
+        pubStory($news, S::Published, now()->subDays($daysAgo), ['title' => "News {$daysAgo}"]);
+    }
+
+    foreach (range(20, 25) as $daysAgo) {
+        pubStory($sports, S::Published, now()->subDays($daysAgo), ['title' => "Sports {$daysAgo}"]);
+    }
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('lead.title', 'News 0')
+        ->has('latest', 8)
+        ->has('sections', 2)
+        ->where('sections.0.slug', $news->slug)
+        ->where('sections.0.stories.0.title', 'News 9')
+        ->where('sections.1.slug', $sports->slug)
+        ->where('sections.1.stories.0.title', 'Sports 20'));
+});
+
 it('serves a published story at its stable URL and 404s everything else', function () {
     $cat = Category::factory()->create();
     $live = pubStory($cat, S::Published, 'past', ['slug' => 'open-story']);

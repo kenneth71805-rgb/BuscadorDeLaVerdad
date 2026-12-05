@@ -1,5 +1,6 @@
 import PublicLayout, { Card, NavCategory, formatDate } from '@/components/public-layout';
 import { PublicPageIntro } from '@/components/public-page-chrome';
+import PublicPagination from '@/components/public-pagination';
 import { Head, Link } from '@inertiajs/react';
 import { Search as SearchIcon } from 'lucide-react';
 
@@ -40,6 +41,7 @@ export default function Search({ nav, q, results }: Props) {
                     ))}
                 </ul>
             )}
+            {results && results.data.length > 0 && <PublicPagination links={results.links} />}
         </PublicLayout>
     );
 }

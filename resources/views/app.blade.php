@@ -3,6 +3,13 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <script>
+            (() => {
+                const saved = localStorage.getItem('appearance');
+                const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', dark);
+            })();
+        </script>
 
         @php($meta = $page['props']['meta'] ?? null)
         {{-- Written on the server so search engines and link previews (Facebook, Messenger, WhatsApp) can read them without running JavaScript. --}}

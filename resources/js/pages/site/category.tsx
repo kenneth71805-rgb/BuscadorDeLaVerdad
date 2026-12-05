@@ -1,5 +1,6 @@
 import PublicLayout, { Card, NavCategory, formatDate } from '@/components/public-layout';
 import { PublicEmptyState, PublicPageIntro } from '@/components/public-page-chrome';
+import PublicPagination from '@/components/public-pagination';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowUpRight, Newspaper } from 'lucide-react';
 
@@ -8,8 +9,6 @@ type Props = {
     category: { name: string; slug: string; description: string | null };
     articles: { data: Card[]; links: { url: string | null; label: string; active: boolean }[] };
 };
-
-const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
 
 export default function Category({ nav, category, articles }: Props) {
     return (
@@ -68,15 +67,7 @@ export default function Category({ nav, category, articles }: Props) {
                 </ul>
             )}
 
-            <nav aria-label="Pagination" className="mt-6 flex flex-wrap gap-2 text-sm">
-                {articles.links
-                    .filter((l) => l.url)
-                    .map((l) => (
-                        <Link key={l.label} href={l.url!} className={`border px-3 py-1 ${l.active ? 'bg-forest text-white' : ''}`}>
-                            {pageLabel(l.label)}
-                        </Link>
-                    ))}
-            </nav>
+            {articles.data.length > 0 && <PublicPagination links={articles.links} />}
         </PublicLayout>
     );
 }

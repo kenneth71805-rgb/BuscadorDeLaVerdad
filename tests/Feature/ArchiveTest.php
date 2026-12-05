@@ -277,6 +277,10 @@ it('archives only published stories, by year, with a section filter', function (
         ->has('years', 2)->where('years.0.year', 2025)->where('years.0.count', 1)->where('years.1.year', 2024)->where('years.1.count', 2));
     $this->get('/archives/2024')->assertInertia(fn (Assert $p) => $p->has('articles.data', 2));
     $this->get('/archives/2024?category=sports-x')->assertInertia(fn (Assert $p) => $p->has('articles.data', 1)->where('category', 'sports-x'));
+    $this->get('/archives/2024?month=5&sort=oldest')->assertInertia(fn (Assert $p) => $p
+        ->has('articles.data', 1)
+        ->where('month', 5)
+        ->where('sort', 'oldest'));
     $this->get('/archives/1999')->assertNotFound();
 });
 

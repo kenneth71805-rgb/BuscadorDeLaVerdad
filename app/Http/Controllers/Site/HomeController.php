@@ -22,15 +22,27 @@ class HomeController extends Controller
         $latest = $public()->when($lead, fn ($q) => $q->whereKeyNot($lead->id))
             ->latest('published_at')->limit(8)->get();
 
+        $reservedStoryIds = $latest->modelKeys();
+        if ($lead) {
+            $reservedStoryIds[] = $lead->id;
+        }
+
         $sections = Category::query()->where('is_active', true)->where('show_in_nav', true)
-            ->orderBy('sort_order')->get()
-            ->map(fn (Category $c) => [
-                'name' => $c->name,
-                'slug' => $c->slug,
-                'stories' => $public()->where('category_id', $c->id)->latest('published_at')->limit(3)->get()
-                    ->map(fn (Article $a) => PublicData::card($a))->all(),
-            ])
-            ->filter(fn (array $s) => count($s['stories']) > 0)->take(4)->values();
+            ->whereHas('articles', fn ($query) => $query->publiclyVisible())
+            ->withMax(['articles as latest_story_at' => fn ($query) => $query->publiclyVisible()], 'published_at')
+            ->orderByDesc('latest_story_at')->get()
+            ->map(function (Category $category) use ($public, $reservedStoryIds) {
+                $stories = $public()->where('category_id', $category->id)
+                    ->when($reservedStoryIds !== [], fn ($query) => $query->whereNotIn('articles.id', $reservedStoryIds))
+                    ->latest('published_at')->limit(3)->get();
+
+                return [
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'stories' => $stories->map(fn (Article $article) => PublicData::card($article))->all(),
+                ];
+            })
+            ->filter(fn (array $s) => count($s['stories']) > 0)->take(2)->values();
 
         return Inertia::render('site/home', [
             'meta' => Seo::page('Home', null, '/', ['image' => $lead?->leadMedia?->is_public ? url($lead->leadMedia->url('large')) : null]),
@@ -45,7 +57,7 @@ class HomeController extends Controller
                 ]),
             'events' => CalendarEvent::with('category:id,name')->whereNull('archived_at')->where('is_public', true)->where('starts_at', '>=', now()->startOfDay())
                 ->orderBy('starts_at')->limit(3)->get()->map(fn (CalendarEvent $e) => EventController::card($e)),
-            'issues' => Issue::publicOnly()->with('cover')->latest('issue_date')->limit(3)->get()
+            'issues' => Issue::publicOnly()->with('cover')->latest('issue_date')->limit(4)->get()
                 ->map(fn (Issue $i) => IssueController::card($i)),
         ]);
     }

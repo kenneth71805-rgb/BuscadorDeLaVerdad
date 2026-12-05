@@ -243,12 +243,12 @@ export default function AssistantWidget() {
                     ref={triggerRef}
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="border-forest/10 text-forest hover:bg-white focus-visible:ring-forest/40 inline-flex min-h-11 items-center gap-2 rounded-full border bg-white/95 px-4 font-sans text-xs font-semibold shadow-[0_8px_24px_-12px_rgba(13,56,32,0.55)] backdrop-blur transition-[background-color,transform] hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:outline-none"
+                    className="border-forest/10 text-forest focus-visible:ring-forest/40 inline-flex h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border bg-white/95 px-0 font-sans text-xs font-semibold shadow-[0_8px_24px_-12px_rgba(13,56,32,0.55)] backdrop-blur transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-white focus-visible:ring-4 focus-visible:outline-none sm:h-11 sm:w-auto sm:px-4"
                     aria-haspopup="dialog"
                     aria-expanded={open}
                 >
                     <MessageCircle aria-hidden="true" className="size-4" />
-                    Ask the helper
+                    <span className="sr-only sm:not-sr-only">Ask the helper</span>
                 </button>
             )}
 
