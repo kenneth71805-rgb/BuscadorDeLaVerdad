@@ -46,6 +46,7 @@ Route::get('terms-of-use', [Site\LegalController::class, 'terms'])->name('site.t
 Route::get('privacy-policy', [Site\LegalController::class, 'privacy'])->name('site.privacy');
 
 // Public reading routes. Keep these LAST: they are catch-alls for /{section} and /{section}/{story}.
+Route::get('search/suggestions', [Site\SearchController::class, 'suggestions'])->name('site.search.suggestions');
 Route::get('search', Site\SearchController::class)->name('site.search');
 Route::get('{categorySlug}', Site\CategoryController::class)
     ->where('categorySlug', '[a-z0-9-]+')->name('site.category');

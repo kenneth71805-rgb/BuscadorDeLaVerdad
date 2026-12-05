@@ -108,6 +108,7 @@ export default function Issue({ nav, issue }: Props) {
                             </div>
                             <a
                                 href={issue.download_url}
+                                download
                                 aria-label={`Download ${editionLabel} (${issue.size_mb} MB)`}
                                 className="bg-forest hover:bg-forest-deep focus-visible:ring-forest inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 font-sans text-sm font-semibold text-white shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2"
                             >

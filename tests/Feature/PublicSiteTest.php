@@ -3,6 +3,7 @@
 use App\Enums\ArticleStatus as S;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Issue;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -116,6 +117,57 @@ it('searches only published stories and survives wildcard characters', function 
         ->component('site/search')->has('results.data', 1)->where('results.data.0.title', 'Typhoon relief drive'));
     $this->get('/search?q='.urlencode('%%'))->assertOk()->assertInertia(fn (Assert $page) => $page->has('results.data', 0));
     $this->get('/search?q=a')->assertInertia(fn (Assert $page) => $page->where('results', null));
+});
+
+it('finds a published story when a partial title is searched', function () {
+    $category = Category::factory()->create();
+    pubStory($category, S::Published, 'past', ['slug' => 'accountability-report', 'title' => 'Accountability report']);
+    pubStory($category, S::Draft, null, ['slug' => 'accountability-draft', 'title' => 'Accountability draft report']);
+
+    $this->get('/search?q=ACCO')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('site/search')
+        ->has('results.data', 1)
+        ->where('results.data.0.title', 'Accountability report'));
+
+    $this->getJson('/search/suggestions?q=ACCO')->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.title', 'Accountability report')
+        ->assertJsonPath('0.url', "/{$category->slug}/accountability-report");
+    $this->getJson('/search/suggestions?q=a')->assertOk()->assertExactJson([]);
+});
+
+it('includes public issues in live search suggestions and labels each result', function () {
+    $category = Category::factory()->create();
+    pubStory($category, S::Published, 'past', ['slug' => 'campus-annual-story', 'title' => 'Campus annual story']);
+
+    $publicIssue = new Issue([
+        'title' => 'Autumn edition',
+        'description' => 'Campus stories and reporting',
+        'issue_date' => now()->toDateString(),
+    ]);
+    $publicIssue->forceFill(['slug' => 'autumn-edition', 'is_public' => true, 'pdf_path' => 'issues/autumn.pdf'])->save();
+
+    $privateIssue = new Issue([
+        'title' => 'Campus private edition',
+        'description' => 'Unpublished reporting',
+        'issue_date' => now()->toDateString(),
+    ]);
+    $privateIssue->forceFill(['slug' => 'campus-private-edition', 'pdf_path' => 'issues/private.pdf'])->save();
+
+    $this->getJson('/search/suggestions?q=campus')->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.type', 'story')
+        ->assertJsonPath('1.type', 'issue')
+        ->assertJsonFragment([
+            'type' => 'story',
+            'title' => 'Campus annual story',
+            'url' => "/{$category->slug}/campus-annual-story",
+        ])
+        ->assertJsonFragment([
+            'type' => 'issue',
+            'title' => 'Autumn edition',
+            'url' => '/issues/autumn-edition',
+        ]);
 });
 
 it('does not let public catch-all routes swallow real pages', function () {

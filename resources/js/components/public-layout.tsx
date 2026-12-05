@@ -30,22 +30,104 @@ export type Card = {
     } | null;
 };
 
+type SearchSuggestion = {
+    type: 'story' | 'issue';
+    title: string;
+    category: string | null;
+    excerpt: string;
+    url: string;
+};
+
+const TRANSITION_OVERLAY_DELAY_MS = 30;
+const TRANSITION_LOGO_DELAY_MS = 220;
+const TRANSITION_LOGO_HOLD_MS = 120;
+const TRANSITION_FADE_DURATION_MS = 500;
+
+function isSearchSuggestion(value: unknown): value is SearchSuggestion {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'type' in value &&
+        (value.type === 'story' || value.type === 'issue') &&
+        'title' in value &&
+        typeof value.title === 'string' &&
+        'category' in value &&
+        (typeof value.category === 'string' || value.category === null) &&
+        'excerpt' in value &&
+        typeof value.excerpt === 'string' &&
+        'url' in value &&
+        typeof value.url === 'string'
+    );
+}
+
 export function formatDate(iso: string | null): string {
     return iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 }
 
 export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav: NavCategory[] }>) {
-    const [q, setQ] = useState('');
+    const page = usePage<SharedData>();
+    const initialQuery = new URLSearchParams(page.url.split('?')[1] ?? '').get('q') ?? '';
+    const [q, setQ] = useState(initialQuery);
+    const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+    const [searchOpen, setSearchOpen] = useState(initialQuery.trim().length >= 2);
+    const [isSearching, setIsSearching] = useState(false);
+    const [searchError, setSearchError] = useState<string | null>(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [homeTransition, setHomeTransition] = useState(false);
+    const [showTransitionOverlay, setShowTransitionOverlay] = useState(false);
     const [showTransitionLogo, setShowTransitionLogo] = useState(false);
     const [showBackToTop, setShowBackToTop] = useState(false);
     const transitionTimers = useRef<number[]>([]);
     const { updateAppearance } = useAppearance();
     const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
-    const page = usePage<SharedData>();
     const { assistant } = page.props;
     const currentPath = page.url.split('?')[0];
+
+    useEffect(() => {
+        const query = q.trim();
+        setSuggestions([]);
+        setSearchError(null);
+
+        if (query.length < 2) {
+            setIsSearching(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        setIsSearching(true);
+
+        const timeout = window.setTimeout(async () => {
+            try {
+                const response = await fetch(`/search/suggestions?q=${encodeURIComponent(query)}`, {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    throw new Error(`Search suggestions request failed with status ${response.status}`);
+                }
+
+                const payload: unknown = await response.json();
+                if (!Array.isArray(payload) || !payload.every(isSearchSuggestion)) {
+                    throw new Error('Search suggestions response had an unexpected format');
+                }
+
+                setSuggestions(payload);
+            } catch {
+                if (!controller.signal.aborted) {
+                    setSearchError('Search is temporarily unavailable. Please try again.');
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setIsSearching(false);
+                }
+            }
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [q]);
 
     useEffect(() => {
         return () => transitionTimers.current.forEach(window.clearTimeout);
@@ -96,6 +178,13 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
         updateAppearance(isDark ? 'light' : 'dark');
     };
 
+    const completeGuestTransition = () => {
+        transitionTimers.current.forEach(window.clearTimeout);
+        transitionTimers.current = [];
+        setShowTransitionOverlay(false);
+        setHomeTransition(false);
+    };
+
     const navigateGuestPage = (href: string) => {
         transitionTimers.current.forEach(window.clearTimeout);
         transitionTimers.current = [];
@@ -107,17 +196,23 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
         }
 
         setHomeTransition(true);
+        setShowTransitionOverlay(false);
+        setShowTransitionLogo(false);
         transitionTimers.current.push(
-            window.setTimeout(() => setShowTransitionLogo(true), 220),
-            window.setTimeout(() => {
-                router.visit(href, {
-                    preserveScroll: false,
-                    onFinish: () => {
-                        setShowTransitionLogo(false);
-                        transitionTimers.current.push(window.setTimeout(() => setHomeTransition(false), 420));
-                    },
-                });
-            }, 760),
+            window.setTimeout(() => setShowTransitionOverlay(true), TRANSITION_OVERLAY_DELAY_MS),
+            window.setTimeout(() => setShowTransitionLogo(true), TRANSITION_LOGO_DELAY_MS),
+            window.setTimeout(
+                () => {
+                    router.visit(href, {
+                        preserveScroll: false,
+                        onFinish: () => {
+                            setShowTransitionLogo(false);
+                            transitionTimers.current.push(window.setTimeout(completeGuestTransition, TRANSITION_FADE_DURATION_MS + 100));
+                        },
+                    });
+                },
+                TRANSITION_LOGO_DELAY_MS + TRANSITION_FADE_DURATION_MS + TRANSITION_LOGO_HOLD_MS,
+            ),
         );
     };
 
@@ -134,6 +229,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
         const href = anchor.getAttribute('href');
         if (
             !href ||
+            anchor.hasAttribute('download') ||
             href.startsWith('#') ||
             href.startsWith('mailto:') ||
             href.startsWith('tel:') ||
@@ -164,14 +260,134 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
 
     const search: FormEventHandler = (e) => {
         e.preventDefault();
-        router.get('/search', { q });
+        setSearchOpen(q.trim().length >= 2);
+    };
+
+    const renderSearchForm = (id: string, wrapperClassName: string) => {
+        const normalizedQuery = q.trim();
+        const showSuggestions = searchOpen && normalizedQuery.length >= 2;
+
+        return (
+            <div
+                className={`relative ${wrapperClassName}`}
+                onBlur={(event) => {
+                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                        setSearchOpen(false);
+                    }
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                        setSearchOpen(false);
+                    }
+                }}
+            >
+                <form
+                    onSubmit={search}
+                    role="search"
+                    aria-label="Search stories"
+                    className="border-paper-edge focus-within:border-forest/40 focus-within:ring-forest/10 flex w-full overflow-hidden rounded-full border bg-white shadow-sm transition-[border-color,box-shadow] focus-within:ring-2"
+                >
+                    <label htmlFor={id} className="sr-only">
+                        Search stories
+                    </label>
+                    <input
+                        id={id}
+                        value={q}
+                        onChange={(event) => {
+                            setQ(event.target.value);
+                            setSearchOpen(event.target.value.trim().length >= 2);
+                        }}
+                        onFocus={() => {
+                            if (normalizedQuery.length >= 2) {
+                                setSearchOpen(true);
+                            }
+                        }}
+                        aria-autocomplete="list"
+                        aria-expanded={showSuggestions}
+                        aria-controls={`${id}-suggestions`}
+                        placeholder="Search stories"
+                        className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
+                    />
+                    {q && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setQ('');
+                                setSearchOpen(false);
+                            }}
+                            aria-label="Clear search"
+                            className="text-ink-soft hover:text-forest flex shrink-0 items-center px-2"
+                        >
+                            <X aria-hidden="true" className="size-4" />
+                        </button>
+                    )}
+                    <button
+                        type="submit"
+                        aria-label="Search stories"
+                        className="bg-forest hover:bg-forest-deep flex shrink-0 items-center justify-center px-4 text-white transition-colors"
+                    >
+                        <Search aria-hidden="true" className="size-4" />
+                    </button>
+                </form>
+                {showSuggestions && (
+                    <div
+                        id={`${id}-suggestions`}
+                        aria-label="Story search suggestions"
+                        className="border-paper-edge absolute top-full left-0 z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border bg-white shadow-lg"
+                        role="region"
+                    >
+                        {isSearching ? (
+                            <p className="text-ink-soft px-4 py-3 font-sans text-sm" role="status">
+                                Searching stories...
+                            </p>
+                        ) : searchError ? (
+                            <p className="text-ink-soft px-4 py-3 font-sans text-sm" role="alert">
+                                {searchError}
+                            </p>
+                        ) : suggestions.length > 0 ? (
+                            <ul id={`${id}-suggestion-list`} className="divide-paper-edge divide-y" role="listbox">
+                                {suggestions.map((suggestion) => (
+                                    <li key={suggestion.url} role="option" aria-selected={false}>
+                                        <Link
+                                            href={suggestion.url}
+                                            className="hover:bg-paper-edge/70 focus-visible:bg-paper-edge/70 block px-4 py-3 font-sans transition-colors"
+                                        >
+                                            <span
+                                                className={`inline-flex rounded-full px-2 py-0.5 text-[0.6rem] font-semibold tracking-wider uppercase ${
+                                                    suggestion.type === 'issue' ? 'bg-brass/15 text-brass-text' : 'bg-forest/10 text-forest'
+                                                }`}
+                                            >
+                                                {suggestion.type === 'issue' ? 'Issue' : 'Story'}
+                                            </span>
+                                            {suggestion.category && (
+                                                <span className="text-ink-soft ml-2 text-[0.65rem] tracking-wide uppercase">
+                                                    {suggestion.category}
+                                                </span>
+                                            )}
+                                            <span className="text-ink mt-0.5 block text-sm font-semibold">{suggestion.title}</span>
+                                            <span className="text-ink-soft mt-1 line-clamp-2 block text-xs">{suggestion.excerpt}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-ink-soft px-4 py-3 font-sans text-sm" role="status">
+                                No published stories match “{normalizedQuery}”.
+                            </p>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
     };
 
     return (
         <>
             <div
                 onClickCapture={handleGuestNavigation}
-                className={`guest-public bg-paper text-ink selection:bg-forest/15 min-h-screen font-serif transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${homeTransition ? 'opacity-0' : 'opacity-100'}`}
+                className={`guest-public bg-paper text-ink selection:bg-forest/15 min-h-screen font-serif ${
+                    homeTransition ? 'opacity-0 transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]' : 'opacity-100 transition-none'
+                }`}
             >
                 <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
                     Skip to content
@@ -325,39 +541,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                 </div>
                             </SheetContent>
                         </Sheet>
-                        <form
-                            onSubmit={search}
-                            role="search"
-                            className="border-paper-edge focus-within:border-forest/40 focus-within:ring-forest/10 flex min-w-0 flex-1 overflow-hidden rounded-full border bg-white shadow-sm transition-[border-color,box-shadow] focus-within:ring-2"
-                        >
-                            <label htmlFor="mobile-site-search" className="sr-only">
-                                Search stories
-                            </label>
-                            <input
-                                id="mobile-site-search"
-                                value={q}
-                                onChange={(e) => setQ(e.target.value)}
-                                placeholder="Search stories"
-                                className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
-                            />
-                            {q && (
-                                <button
-                                    type="button"
-                                    onClick={() => setQ('')}
-                                    aria-label="Clear search"
-                                    className="text-ink-soft hover:text-forest flex shrink-0 items-center px-2"
-                                >
-                                    <X aria-hidden="true" className="size-4" />
-                                </button>
-                            )}
-                            <button
-                                type="submit"
-                                aria-label="Search stories"
-                                className="bg-forest hover:bg-forest-deep flex shrink-0 items-center justify-center px-4 text-white transition-colors"
-                            >
-                                <Search aria-hidden="true" className="size-4" />
-                            </button>
-                        </form>
+                        {renderSearchForm('mobile-site-search', 'min-w-0 flex-1')}
                     </div>
 
                     <div className="mx-auto hidden max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 lg:flex lg:px-8">
@@ -456,40 +640,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                 </Link>
                             </li>
                         </ul>
-                        <form
-                            onSubmit={search}
-                            role="search"
-                            aria-label="Search stories"
-                            className="border-paper-edge focus-within:border-forest/40 focus-within:ring-forest/10 flex shrink-0 overflow-hidden rounded-full border bg-white shadow-sm transition-[border-color,box-shadow] focus-within:ring-2 lg:w-64"
-                        >
-                            <label htmlFor="site-search" className="sr-only">
-                                Search stories
-                            </label>
-                            <input
-                                id="site-search"
-                                value={q}
-                                onChange={(e) => setQ(e.target.value)}
-                                placeholder="Search stories"
-                                className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
-                            />
-                            {q && (
-                                <button
-                                    type="button"
-                                    onClick={() => setQ('')}
-                                    aria-label="Clear search"
-                                    className="text-ink-soft hover:text-forest flex shrink-0 items-center px-2"
-                                >
-                                    <X aria-hidden="true" className="size-4" />
-                                </button>
-                            )}
-                            <button
-                                type="submit"
-                                aria-label="Search stories"
-                                className="bg-forest hover:bg-forest-deep flex shrink-0 items-center justify-center px-4 text-white transition-colors"
-                            >
-                                <Search aria-hidden="true" className="size-4" />
-                            </button>
-                        </form>
+                        {renderSearchForm('site-search', 'w-64 shrink-0')}
                     </div>
                 </nav>
 
@@ -587,17 +738,22 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
             </div>
             {homeTransition && (
                 <div
-                    className={`bg-paper dark:bg-bg fixed inset-0 z-[100] grid place-items-center overflow-hidden transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${
-                        showTransitionLogo ? 'opacity-100' : 'opacity-0'
+                    className={`bg-paper dark:bg-bg fixed inset-0 z-[100] grid place-items-center overflow-hidden transition-opacity duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                        showTransitionOverlay ? 'opacity-100' : 'opacity-0'
                     }`}
                     aria-hidden="true"
                 >
                     <div className={`absolute -top-32 -right-32 size-96 rounded-full blur-3xl ${isDark ? 'bg-brand-accent/5' : 'bg-forest/5'}`} />
                     <div className={`absolute -bottom-40 -left-24 size-[28rem] rounded-full blur-3xl ${isDark ? 'bg-gold/5' : 'bg-gold/10'}`} />
                     <div
-                        className={`relative flex flex-col items-center px-6 text-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`relative flex flex-col items-center px-6 text-center transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             showTransitionLogo ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-[0.97] opacity-0'
                         }`}
+                        onTransitionEnd={(event) => {
+                            if (event.target === event.currentTarget && event.propertyName === 'opacity' && !showTransitionLogo) {
+                                completeGuestTransition();
+                            }
+                        }}
                     >
                         <div className="border-paper-edge dark:border-border shadow-card dark:bg-surface-1/80 relative mb-6 grid size-28 place-items-center rounded-full border bg-white/80">
                             <span aria-hidden="true" className="border-forest/10 dark:border-brand-accent/20 absolute inset-2 rounded-full border" />
