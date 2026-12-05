@@ -2,10 +2,11 @@ import AssistantWidget from '@/components/assistant-widget';
 import BrandMark from '@/components/brand-mark';
 import { FooterLegalDialog } from '@/components/legal-documents';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useAppearance } from '@/hooks/use-appearance';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronDown, Menu, Search } from 'lucide-react';
-import { FormEventHandler, PropsWithChildren, useState } from 'react';
+import { ChevronDown, Menu, Moon, Search, Sun } from 'lucide-react';
+import { FormEventHandler, MouseEvent, PropsWithChildren, useEffect, useRef, useState } from 'react';
 
 export type NavCategory = { name: string; slug: string };
 
@@ -36,9 +37,86 @@ export function formatDate(iso: string | null): string {
 export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav: NavCategory[] }>) {
     const [q, setQ] = useState('');
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [homeTransition, setHomeTransition] = useState(false);
+    const [showTransitionLogo, setShowTransitionLogo] = useState(false);
+    const transitionTimers = useRef<number[]>([]);
+    const { updateAppearance } = useAppearance();
+    const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
     const page = usePage<SharedData>();
     const { assistant } = page.props;
     const currentPath = page.url.split('?')[0];
+
+    useEffect(() => {
+        return () => transitionTimers.current.forEach(window.clearTimeout);
+    }, []);
+
+    useEffect(() => {
+        const syncTheme = () => setIsDark(document.documentElement.classList.contains('dark'));
+        syncTheme();
+
+        const observer = new MutationObserver(syncTheme);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+        return () => observer.disconnect();
+    }, []);
+
+    const toggleGuestTheme = () => {
+        updateAppearance(isDark ? 'light' : 'dark');
+    };
+
+    const navigateGuestPage = (href: string) => {
+        transitionTimers.current.forEach(window.clearTimeout);
+        transitionTimers.current = [];
+        setMobileMenuOpen(false);
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            router.visit(href, { preserveScroll: false });
+            return;
+        }
+
+        setHomeTransition(true);
+        transitionTimers.current.push(
+            window.setTimeout(() => setShowTransitionLogo(true), 220),
+            window.setTimeout(() => {
+                router.visit(href, {
+                    preserveScroll: false,
+                    onFinish: () => {
+                        setShowTransitionLogo(false);
+                        transitionTimers.current.push(window.setTimeout(() => setHomeTransition(false), 420));
+                    },
+                });
+            }, 760),
+        );
+    };
+
+    const handleGuestNavigation = (event: MouseEvent<HTMLDivElement>) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        const anchor = (event.target as HTMLElement).closest('a');
+        if (!anchor) {
+            return;
+        }
+
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href === '/login' || anchor.target === '_blank') {
+            return;
+        }
+
+        const destination = new URL(href, window.location.href);
+        if (destination.origin !== window.location.origin) {
+            return;
+        }
+
+        if (`${destination.pathname}${destination.search}` === `${window.location.pathname}${window.location.search}`) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        navigateGuestPage(`${destination.pathname}${destination.search}${destination.hash}`);
+    };
 
     const navigationLinkClass = (href: string) =>
         `block shrink-0 border-b-2 px-3 py-2.5 font-sans text-[0.78rem] font-medium whitespace-nowrap transition-[border-color,color] duration-200 ${
@@ -51,7 +129,11 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
     };
 
     return (
-        <div className="bg-paper text-ink selection:bg-forest/15 min-h-screen font-serif">
+        <>
+        <div
+            onClickCapture={handleGuestNavigation}
+            className={`guest-public bg-paper text-ink selection:bg-forest/15 min-h-screen font-serif transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${homeTransition ? 'opacity-0' : 'opacity-100'}`}
+        >
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
                 Skip to content
             </a>
@@ -60,12 +142,23 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                 <div className="border-paper-edge/80 bg-paper/70 border-b">
                     <div className="text-ink-soft mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 font-sans text-[0.62rem] tracking-wide sm:px-6 sm:text-[0.68rem] lg:px-8">
                         <span className="truncate">Kolehiyo ng Lungsod ng Dasmariñas</span>
-                        <Link
-                            href="/login"
-                            className="text-forest decoration-paper-edge hover:decoration-forest focus-visible:outline-forest shrink-0 font-semibold underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-                        >
-                            Staff login
-                        </Link>
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={toggleGuestTheme}
+                                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                                title={isDark ? 'Light mode' : 'Dark mode'}
+                                className="border-paper-edge text-forest hover:bg-white focus-visible:outline-forest flex size-8 items-center justify-center rounded-full border bg-paper/60 transition-[background-color,color,transform] duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2"
+                            >
+                                {isDark ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
+                            </button>
+                            <Link
+                                href="/login"
+                                className="text-forest decoration-paper-edge hover:decoration-forest focus-visible:outline-forest shrink-0 font-semibold underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                            >
+                                Staff login
+                            </Link>
+                        </div>
                     </div>
                 </div>
 
@@ -334,13 +427,13 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                 </div>
             </nav>
 
-            <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+            <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 {children}
             </main>
 
             {assistant && <AssistantWidget />}
 
-            <footer className="bg-forest-deep mt-16 text-white">
+            <footer className="bg-forest-deep mt-12 text-white">
                 <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_0.6fr_0.6fr] lg:px-8">
                     <div>
                         <Link href="/" className="flex items-center gap-3">
@@ -415,5 +508,34 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                 </div>
             </footer>
         </div>
+        {homeTransition && (
+            <div
+                className={`fixed inset-0 z-[100] flex items-center justify-center transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    showTransitionLogo ? 'opacity-100' : 'opacity-0'
+                } ${isDark ? 'bg-[#18201d]' : 'bg-paper'}`}
+                aria-hidden="true"
+            >
+                <div
+                    className={`flex items-center gap-5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        showTransitionLogo ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-[0.97] opacity-0'
+                    }`}
+                >
+                    <BrandMark className={`h-24 w-auto sm:h-28 ${isDark ? 'text-[#d8c27a]' : 'text-forest'}`} />
+                    <div className="flex flex-col">
+                        <span className={`font-display text-5xl leading-none font-semibold sm:text-6xl ${isDark ? 'text-[#f6f1df]' : 'text-forest'}`}>
+                            Los Sueños
+                        </span>
+                        <span
+                            className={`mt-3 font-sans text-[0.58rem] font-semibold tracking-[0.32em] uppercase sm:text-xs ${
+                                isDark ? 'text-[#c6ad67]' : 'text-brass-text'
+                            }`}
+                        >
+                            Buscador De La Verdad
+                        </span>
+                    </div>
+                </div>
+            </div>
+        )}
+        </>
     );
 }

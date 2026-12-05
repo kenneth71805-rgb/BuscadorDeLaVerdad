@@ -17,7 +17,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             <Head title="Home" />
 
             {lead ? (
-                <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,0.75fr)]" aria-labelledby="lead-story">
+                <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,0.75fr)]" aria-labelledby="lead-story">
                     <article className="border-paper-edge group/lead overflow-hidden rounded-2xl border bg-white shadow-[0_24px_70px_-44px_rgba(20,83,45,0.48)]">
                         {lead.image ? (
                             <Link href={lead.url} className="group relative block overflow-hidden bg-forest-deep">
@@ -26,7 +26,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                                     alt={lead.image.alt}
                                     width={lead.image.width}
                                     height={lead.image.height}
-                                    className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.015]"
+                                    className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-[1.015]"
                                 />
                                 <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-deep/25 via-transparent to-transparent opacity-70" />
                             </Link>
@@ -45,7 +45,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                             >
                                 {lead.category.name}
                             </Link>
-                            <h1 id="lead-story" className="font-display text-ink mt-4 max-w-4xl text-[clamp(2.15rem,4vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.035em]">
+                            <h1 id="lead-story" className="font-display text-ink mt-4 max-w-4xl text-[clamp(2.05rem,3.4vw,3.75rem)] leading-[1.02] font-semibold tracking-[-0.035em]">
                                 <Link href={lead.url} className="decoration-forest/25 decoration-2 underline-offset-8 transition-colors hover:text-forest hover:underline">
                                     {lead.title}
                                 </Link>
@@ -95,7 +95,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                             <p className="text-ink-soft border-paper-edge border-t py-6 text-sm">More reporting is coming soon.</p>
                         ) : (
                             <ul className="space-y-2.5">
-                                {latest.slice(0, 5).map((story) => (
+                                {latest.slice(0, 4).map((story) => (
                                     <li
                                         key={story.url}
                                         className="border-paper-edge group grid grid-cols-[minmax(0,1fr)_4.75rem] gap-3 rounded-lg border bg-paper p-3 transition-[border-color,box-shadow,transform] hover:border-forest/25 hover:shadow-sm"
@@ -136,7 +136,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                 const literary = /column|literary/i.test(`${section.name} ${section.slug}`);
                 const photo = /photo|photojournal/i.test(`${section.name} ${section.slug}`);
                 return (
-                    <section key={section.slug} className="mt-16" aria-labelledby={`sec-${section.slug}`}>
+                    <section key={section.slug} className="mt-12" aria-labelledby={`sec-${section.slug}`}>
                         <div className="border-forest mb-6 flex items-end justify-between gap-4 border-t-2 pt-5">
                             <div className="flex items-center gap-3">
                                 <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
@@ -205,7 +205,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             })}
 
             {galleries.length > 0 && (
-                <section className="mt-16" aria-labelledby="photo-highlights">
+                <section className="mt-12" aria-labelledby="photo-highlights">
                     <div className="border-forest mb-6 flex items-end justify-between gap-4 border-t-2 pt-5">
                         <div className="flex items-center gap-3">
                             <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
@@ -230,7 +230,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             )}
 
             {events.length > 0 && (
-                <section className="mt-16" aria-labelledby="upcoming-events">
+                <section className="mt-12" aria-labelledby="upcoming-events">
                     <div className="border-forest mb-6 flex items-end justify-between gap-4 border-t-2 pt-5">
                         <div className="flex items-center gap-3">
                             <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
@@ -265,7 +265,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             )}
 
             {issues.length > 0 && (
-                <section className="mt-16" aria-labelledby="recent-issues">
+                <section className="mt-12" aria-labelledby="recent-issues">
                     <div className="border-forest mb-6 flex items-end justify-between gap-4 border-t-2 pt-5">
                         <div className="flex items-center gap-3">
                             <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
