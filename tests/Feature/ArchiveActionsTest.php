@@ -113,3 +113,28 @@ it('archives articles and assignments reversibly with their existing workflows i
     $this->patch("/assignments/{$assignment->id}/archive", ['archived' => false])->assertRedirect();
     expect($assignment->fresh()->archived_at)->toBeNull();
 });
+
+it('lets admins archive and restore articles without an editorial override grant', function () {
+    $admin = User::factory()->admin()->create();
+    $category = Category::factory()->create();
+    $article = Article::factory()
+        ->for($category)
+        ->for(User::factory()->head()->create(), 'author')
+        ->status('published', now()->subHour())
+        ->create();
+
+    expect($admin->can_override)->toBeFalse();
+
+    $this->actingAs($admin)->get('/articles')->assertInertia(fn ($page) => $page
+        ->component('articles/index')
+        ->where('articles.data.0.can_archive', true));
+
+    $this->patch("/articles/{$article->id}/archive", ['archived' => true])->assertRedirect();
+    expect($article->fresh()->archived_at)->not->toBeNull()
+        ->and($article->fresh()->status->value)->toBe('published')
+        ->and(Article::publiclyVisible()->whereKey($article->id)->exists())->toBeFalse();
+
+    $this->patch("/articles/{$article->id}/archive", ['archived' => false])->assertRedirect();
+    expect($article->fresh()->archived_at)->toBeNull()
+        ->and(Article::publiclyVisible()->whereKey($article->id)->exists())->toBeTrue();
+});

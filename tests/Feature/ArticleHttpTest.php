@@ -176,6 +176,35 @@ it('does not allow editing a live article in place, even by the editor-in-chief'
     $this->actingAs(User::factory()->editor()->create())->put("/articles/{$article->id}", draftPayload($cat))->assertForbidden();
 });
 
+it('lets admins edit published and archived stories without changing their workflow status', function () {
+    $category = Category::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $author = User::factory()->head()->create();
+    $published = httpArticle($category, $author, S::Published, now()->subDay());
+    $archived = httpArticle($category, $author, S::Archived, now()->subDay());
+
+    foreach ([$published, $archived] as $article) {
+        $status = $article->status;
+
+        $this->actingAs($admin)->get("/articles/{$article->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('articles/edit')
+                ->where('article.status', $status->value));
+        $this->put(
+            "/articles/{$article->id}",
+            draftPayload($category, ['title' => "Admin update for {$status->value}"]),
+        )->assertRedirect();
+
+        expect($article->fresh()->title)->toBe("Admin update for {$status->value}")
+            ->and($article->fresh()->status)->toBe($status);
+    }
+
+    $this->get('/articles?status=published')->assertInertia(fn (Assert $page) => $page
+        ->where('articles.data.0.id', $published->id)
+        ->where('articles.data.0.can_edit', true));
+});
+
 it('keeps guests and role-less accounts out of the newsroom', function () {
     $this->get('/articles')->assertRedirect('/login');
     $this->actingAs(User::factory()->create())->get('/articles')->assertForbidden();

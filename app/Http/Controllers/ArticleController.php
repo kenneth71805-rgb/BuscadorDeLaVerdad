@@ -185,7 +185,10 @@ class ArticleController extends Controller
         $article->loadMissing('leadMedia');
 
         return Inertia::render('articles/edit', [
-            'article' => $article->only(['id', 'title', 'subtitle', 'body', 'category_id']),
+            'article' => array_merge(
+                $article->only(['id', 'title', 'subtitle', 'body', 'category_id']),
+                ['status' => $article->status->value],
+            ),
             'categories' => $this->writableCategories($request),
             'leadPhoto' => $article->leadMedia && Gate::forUser($request->user())->allows('view', $article->leadMedia)
                 ? [

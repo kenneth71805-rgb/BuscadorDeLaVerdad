@@ -25,9 +25,7 @@ class ArticlePolicy
 
     public function update(User $user, Article $article): bool
     {
-        // Live and archived articles are never edited in place; corrections
-        // will go through a pending revision (planned) so the public text stays stable.
-        if (in_array($article->status, [S::Published, S::Archived], true)) {
+        if (! $user->hasRole(Role::Admin) && in_array($article->status, [S::Published, S::Archived], true)) {
             return false;
         }
 
@@ -41,8 +39,7 @@ class ArticlePolicy
 
     public function archive(User $user, Article $article): bool
     {
-        return $user->hasRole(Role::EditorInChief)
-            || ($user->hasRole(Role::Admin) && $user->can_override);
+        return $user->hasRole(Role::Admin, Role::EditorInChief);
     }
 
     /**

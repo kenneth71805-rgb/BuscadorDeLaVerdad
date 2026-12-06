@@ -6,7 +6,7 @@ import { formatWhen, statusLabels } from '@/lib/status';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileText, Plus, Search, SlidersHorizontal } from 'lucide-react';
-import { FormEventHandler, useState } from 'react';
+import { FormEventHandler, useEffect, useState } from 'react';
 
 type Props = {
     articles: {
@@ -22,6 +22,9 @@ type Props = {
             updated_at: string | null;
         }[];
         links: { url: string | null; label: string; active: boolean }[];
+        from: number | null;
+        to: number | null;
+        total: number;
     };
     filters: { status: string | null; q: string };
 };
@@ -49,6 +52,12 @@ export default function Index({ articles, filters }: Props) {
     const { flash } = usePage<SharedData>().props;
     const [q, setQ] = useState(filters.q);
     const [status, setStatus] = useState(filters.status ?? '');
+    const pageLinks = articles.links.filter((link) => link.url);
+
+    useEffect(() => {
+        setQ(filters.q);
+        setStatus(filters.status ?? '');
+    }, [filters.q, filters.status]);
 
     const apply: FormEventHandler = (e) => {
         e.preventDefault();
@@ -125,7 +134,7 @@ export default function Index({ articles, filters }: Props) {
                         <div>
                             <h2 className="font-display text-lg font-semibold">Story list</h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                {articles.data.length} {articles.data.length === 1 ? 'story' : 'stories'} on this page
+                                {articles.total} {articles.total === 1 ? 'story' : 'stories'} found
                             </p>
                         </div>
                         {(q || status) && (
@@ -135,28 +144,40 @@ export default function Index({ articles, filters }: Props) {
                         )}
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b text-xs uppercase">
+                        <table className="w-full min-w-[760px] text-center text-sm">
+                            <thead className="bg-muted/50 text-muted-foreground border-b align-middle text-xs uppercase">
                                 <tr>
-                                    <th className="py-2 pr-4">Headline</th>
-                                    <th className="py-2 pr-4">Section</th>
-                                    <th className="py-2 pr-4">Author</th>
-                                    <th className="py-2 pr-4">Status</th>
-                                    <th className="py-2">Updated</th>
-                                    <th className="py-2 text-right">Actions</th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Headline
+                                    </th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Section
+                                    </th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Author
+                                    </th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Status
+                                    </th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Updated
+                                    </th>
+                                    <th scope="col" className="px-4 py-3 align-middle">
+                                        Actions
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {articles.data.map((a) => (
-                                    <tr key={a.id} className="border-b">
-                                        <td className="py-2 pr-4 font-medium">
+                                    <tr key={a.id} className="hover:bg-muted/30 border-b align-middle transition-colors last:border-b-0">
+                                        <td className="max-w-[24rem] px-4 py-3 align-middle font-medium">
                                             <Link href={`/articles/${a.id}`} className="decoration-primary/30 underline-offset-4 hover:underline">
                                                 {a.title}
                                             </Link>
                                         </td>
-                                        <td className="py-2 pr-4">{a.category}</td>
-                                        <td className="py-2 pr-4">{a.author}</td>
-                                        <td className="py-2 pr-4">
+                                        <td className="px-4 py-3 align-middle">{a.category}</td>
+                                        <td className="px-4 py-3 align-middle">{a.author}</td>
+                                        <td className="px-4 py-3 align-middle">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
                                                     a.archived_at
@@ -169,21 +190,27 @@ export default function Index({ articles, filters }: Props) {
                                                     : (statusLabels[a.status] ?? a.status)}
                                             </span>
                                         </td>
-                                        <td className="text-muted-foreground py-2">{formatWhen(a.updated_at)}</td>
-                                        <td className="py-2 text-right">
-                                            {a.can_edit && (
-                                                <Button asChild size="sm" variant="outline" className="mr-2">
-                                                    <Link href={`/articles/${a.id}/edit`}>Edit</Link>
+                                        <td className="text-muted-foreground px-4 py-3 align-middle whitespace-nowrap">{formatWhen(a.updated_at)}</td>
+                                        <td className="px-4 py-3 align-middle">
+                                            <div className="flex flex-wrap justify-center gap-2">
+                                                <Button asChild size="sm" variant="outline">
+                                                    <Link href={`/articles/${a.id}`} aria-label={`Open article ${a.title}`}>
+                                                        Open
+                                                    </Link>
                                                 </Button>
-                                            )}
-                                            {a.can_archive && (
-                                                <ArchiveAction
-                                                    href={route('articles.archive', a.id)}
-                                                    archived={Boolean(a.archived_at)}
-                                                    noun={`article "${a.title}"`}
-                                                />
-                                            )}
-                                            {!a.can_edit && !a.can_archive && <span className="text-muted-foreground">—</span>}
+                                                {a.can_edit && (
+                                                    <Button asChild size="sm" variant="outline">
+                                                        <Link href={`/articles/${a.id}/edit`}>Edit</Link>
+                                                    </Button>
+                                                )}
+                                                {a.can_archive && (
+                                                    <ArchiveAction
+                                                        href={route('articles.archive', a.id)}
+                                                        archived={Boolean(a.archived_at)}
+                                                        noun={`article "${a.title}"`}
+                                                    />
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -213,19 +240,29 @@ export default function Index({ articles, filters }: Props) {
                     </div>
                 </section>
 
-                <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
-                    {articles.links
-                        .filter((l) => l.url)
-                        .map((l) => (
-                            <Link
-                                key={l.label}
-                                href={l.url!}
-                                className={`rounded border px-3 py-1 ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
-                            >
-                                {pageLabel(l.label)}
-                            </Link>
-                        ))}
-                </nav>
+                {articles.total > 0 && (
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-muted-foreground text-xs">
+                            {articles.from && articles.to && `Showing ${articles.from}–${articles.to} of ${articles.total}`}
+                        </p>
+                        {pageLinks.length > 1 && (
+                            <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
+                                {pageLinks.map((l) => (
+                                    <Link
+                                        key={l.label}
+                                        href={l.url!}
+                                        aria-current={l.active ? 'page' : undefined}
+                                        className={`focus-visible:ring-ring rounded-md border px-3 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+                                            l.active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-accent'
+                                        }`}
+                                    >
+                                        {pageLabel(l.label)}
+                                    </Link>
+                                ))}
+                            </nav>
+                        )}
+                    </div>
+                )}
             </div>
         </AppLayout>
     );
