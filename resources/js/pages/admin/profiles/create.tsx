@@ -13,7 +13,7 @@ export default function Create({ categories }: { categories: { id: number; name:
         >
             <Head title="New profile" />
             <div className="space-y-5 p-4 sm:p-6">
-                <div className="workspace-page-header flex items-start gap-3">
+                <div className="workspace-page-header workspace-page-header--people flex items-start gap-3">
                     <span className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
                         <UserPlus className="size-5" aria-hidden="true" />
                     </span>

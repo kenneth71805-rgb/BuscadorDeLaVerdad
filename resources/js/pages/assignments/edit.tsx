@@ -16,10 +16,15 @@ export default function Edit({ assignment, categories, staff, can_edit, statuses
     const setStatus = (status: string) => router.put(route('assignments.status', assignment.id), { status }, { preserveScroll: true });
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Assignments', href: '/assignments' }, { title: assignment.title, href: `/assignments/${assignment.id}/edit` }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Assignments', href: '/assignments' },
+                { title: assignment.title, href: `/assignments/${assignment.id}/edit` },
+            ]}
+        >
             <Head title={assignment.title} />
             <div className="flex flex-col gap-6 p-4">
-                <h1 className="text-2xl font-semibold">{assignment.title}</h1>
+                <h1 className="workspace-page-header workspace-page-header--editorial-desk text-2xl font-semibold">{assignment.title}</h1>
                 <Flash />
                 <section aria-labelledby="status-h">
                     <h2 id="status-h" className="mb-2 text-lg font-semibold">
@@ -35,7 +40,11 @@ export default function Edit({ assignment, categories, staff, can_edit, statuses
                             ))}
                     </div>
                 </section>
-                {!can_edit && <p className="text-muted-foreground text-sm">You can update the status of this assignment, but only its creator or an editor can change the details.</p>}
+                {!can_edit && (
+                    <p className="text-muted-foreground text-sm">
+                        You can update the status of this assignment, but only its creator or an editor can change the details.
+                    </p>
+                )}
                 <AssignmentForm assignment={assignment} categories={categories} staff={staff} readOnly={!can_edit} />
             </div>
         </AppLayout>

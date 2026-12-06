@@ -17,7 +17,7 @@ export default function Calendar({ label, prev, next, days }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Editorial calendar', href: '/calendar' }]}>
             <Head title="Editorial calendar" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header workspace-page-header--calendar flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span className="bg-primary/8 text-primary flex size-11 items-center justify-center rounded-xl">
                             <CalendarDays className="size-5" aria-hidden="true" />

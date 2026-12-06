@@ -18,7 +18,7 @@ export default function Index({ items }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Notifications', href: '/notifications' }]}>
             <Head title="Notifications" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header workspace-page-header--notifications flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span className="bg-primary/8 text-primary flex size-11 items-center justify-center rounded-xl">
                             <Bell className="size-5" aria-hidden="true" />

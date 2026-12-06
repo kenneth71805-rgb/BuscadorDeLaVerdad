@@ -17,7 +17,7 @@ export default function Backups({ backups, keep }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Backups', href: '/admin/backups' }]}>
             <Head title="Backups" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
-                <div className="workspace-page-header">
+                <div className="workspace-page-header workspace-page-header--backup">
                     <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Data protection</p>
                     <h1 className="mt-1">Backups</h1>
                     <p className="text-muted-foreground mt-2 text-sm">Create and monitor secure copies of the newsroom database and uploads.</p>

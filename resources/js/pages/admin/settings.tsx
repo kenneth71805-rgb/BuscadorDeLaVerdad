@@ -43,7 +43,7 @@ export default function Settings({ settings }: { settings: Record<string, string
         <AppLayout breadcrumbs={[{ title: 'Site settings', href: '/admin/settings' }]}>
             <Head title="Site settings" />
             <form onSubmit={submit} className="border-border/80 bg-card flex max-w-3xl flex-col gap-5 rounded-2xl border p-5 shadow-sm sm:p-7">
-                <div className="flex items-start gap-3">
+                <div className="workspace-page-header workspace-page-header--settings flex items-start gap-3">
                     <span className="bg-primary/8 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
                         <Globe2 className="size-5" aria-hidden="true" />
                     </span>

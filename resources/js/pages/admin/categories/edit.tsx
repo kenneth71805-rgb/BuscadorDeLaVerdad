@@ -12,7 +12,7 @@ export default function Edit({ category }: { category: CategoryData }) {
         >
             <Head title={`Edit ${category.name}`} />
             <div className="p-4">
-                <h1 className="mb-6 text-2xl font-semibold">Edit {category.name}</h1>
+                <h1 className="workspace-page-header workspace-page-header--categories mb-6 text-2xl font-semibold">Edit {category.name}</h1>
                 <CategoryForm category={category} />
             </div>
         </AppLayout>

@@ -12,7 +12,7 @@ export default function WorkspacePageHeading({
     icon: LucideIcon;
 }) {
     return (
-        <section className="workspace-page-header flex items-start gap-3">
+        <section className="workspace-page-header workspace-page-header--media flex items-start gap-3">
             <span className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
                 <Icon className="size-5" aria-hidden="true" />
             </span>

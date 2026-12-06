@@ -24,12 +24,19 @@ export default function Correction({ article }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Articles', href: '/articles' }, { title: article.title, href: `/articles/${article.id}` }, { title: 'Correction', href: `/articles/${article.id}/correction` }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Articles', href: '/articles' },
+                { title: article.title, href: `/articles/${article.id}` },
+                { title: 'Correction', href: `/articles/${article.id}/correction` },
+            ]}
+        >
             <Head title="Propose a correction" />
             <form onSubmit={submit} className="flex max-w-3xl flex-col gap-5 p-4">
-                <h1 className="text-2xl font-semibold">Propose a correction</h1>
+                <h1 className="workspace-page-header workspace-page-header--stories text-2xl font-semibold">Propose a correction</h1>
                 <p className="text-muted-foreground text-sm">
-                    The published article stays exactly as it is while your correction is reviewed. When the Editor-in-Chief approves it, the new text replaces the live text and the old text is kept in the record.
+                    The published article stays exactly as it is while your correction is reviewed. When the Editor-in-Chief approves it, the new text
+                    replaces the live text and the old text is kept in the record.
                 </p>
                 <InputError message={errors2.correction} />
 
@@ -45,18 +52,42 @@ export default function Correction({ article }: Props) {
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="body">Article text</Label>
-                    <textarea id="body" value={data.body} onChange={(e) => setData('body', e.target.value)} rows={16} required className="border-input bg-background rounded-md border p-3 font-serif text-base leading-relaxed" />
+                    <textarea
+                        id="body"
+                        value={data.body}
+                        onChange={(e) => setData('body', e.target.value)}
+                        rows={16}
+                        required
+                        className="border-input bg-background rounded-md border p-3 font-serif text-base leading-relaxed"
+                    />
                     <InputError message={errors.body} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="reason">What is wrong, and why is it being changed? (internal, required)</Label>
-                    <textarea id="reason" value={data.reason} onChange={(e) => setData('reason', e.target.value)} rows={3} required maxLength={1000} className="border-input bg-background rounded-md border p-2 text-sm" />
+                    <textarea
+                        id="reason"
+                        value={data.reason}
+                        onChange={(e) => setData('reason', e.target.value)}
+                        rows={3}
+                        required
+                        maxLength={1000}
+                        className="border-input bg-background rounded-md border p-2 text-sm"
+                    />
                     <InputError message={errors.reason} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="public_note">Public correction notice (optional)</Label>
-                    <Input id="public_note" value={data.public_note} onChange={(e) => setData('public_note', e.target.value)} maxLength={500} placeholder="e.g. An earlier version gave the wrong date for the event. It is now corrected." />
-                    <p className="text-muted-foreground text-xs">Shown to readers under the article. Leave empty for a small fix such as a typo. The article will still show “Updated” with the date.</p>
+                    <Input
+                        id="public_note"
+                        value={data.public_note}
+                        onChange={(e) => setData('public_note', e.target.value)}
+                        maxLength={500}
+                        placeholder="e.g. An earlier version gave the wrong date for the event. It is now corrected."
+                    />
+                    <p className="text-muted-foreground text-xs">
+                        Shown to readers under the article. Leave empty for a small fix such as a typo. The article will still show “Updated” with the
+                        date.
+                    </p>
                     <InputError message={errors.public_note} />
                 </div>
                 <div>

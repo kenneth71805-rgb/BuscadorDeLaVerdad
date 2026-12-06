@@ -23,7 +23,7 @@ export default function Dashboard({ corrections, deadlines, byStatus, queue, byC
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Editorial desk" />
             <div className="flex flex-col gap-6 p-4">
-                <div className="workspace-page-header">
+                <div className="workspace-page-header workspace-page-header--editorial-desk">
                     <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Editorial operations</p>
                     <h1 className="mt-1">Editorial desk</h1>
                     <p className="text-muted-foreground mt-2 text-sm">Review the queue, manage deadlines, and keep each story moving.</p>

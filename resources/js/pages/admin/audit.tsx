@@ -31,7 +31,7 @@ export default function Audit({ logs, filters, staff }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Audit log', href: '/admin/audit' }]}>
             <Head title="Audit log" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex items-start gap-3">
+                <div className="workspace-page-header workspace-page-header--audit flex items-start gap-3">
                     <span className="bg-primary/8 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
                         <ShieldCheck className="size-5" aria-hidden="true" />
                     </span>

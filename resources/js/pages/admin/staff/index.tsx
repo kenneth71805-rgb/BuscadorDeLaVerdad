@@ -36,7 +36,7 @@ export default function Index({ staff, filters }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Staff accounts" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header workspace-page-header--directory flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Access & permissions</p>
                         <h1 className="mt-1">Staff accounts</h1>

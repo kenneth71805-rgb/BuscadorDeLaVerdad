@@ -21,7 +21,7 @@ export default function Index({ profiles }: { profiles: Row[] }) {
         <AppLayout breadcrumbs={[{ title: 'Editorial board', href: '/admin/profiles' }]}>
             <Head title="Editorial board" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
+                <div className="workspace-page-header workspace-page-header--people flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">People & bylines</p>
                         <h1 className="mt-1">Editorial board</h1>

@@ -13,7 +13,7 @@ export default function Edit({ profile, categories }: { profile: ProfileData; ca
         >
             <Head title={`Edit ${profile.name}`} />
             <div className="space-y-5 p-4 sm:p-6">
-                <div className="workspace-page-header flex items-start gap-3">
+                <div className="workspace-page-header workspace-page-header--people flex items-start gap-3">
                     <span className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
                         <Users className="size-5" aria-hidden="true" />
                     </span>

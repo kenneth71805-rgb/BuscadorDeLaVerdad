@@ -22,7 +22,7 @@ export default function Dashboard({ deadlines, categories, byStatus, needsAttent
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="My sections" />
             <div className="flex flex-col gap-6 p-4">
-                <div className="workspace-page-header">
+                <div className="workspace-page-header workspace-page-header--section-desk">
                     <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Your newsroom</p>
                     <h1 className="mt-1">My sections</h1>
                     {categories.length === 0 ? (

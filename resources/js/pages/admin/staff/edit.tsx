@@ -19,7 +19,7 @@ export default function Edit({ member, roles, categories }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Edit ${member.name}`} />
             <div className="p-4">
-                <h1 className="mb-6 text-2xl font-semibold">Edit {member.name}</h1>
+                <h1 className="workspace-page-header workspace-page-header--directory mb-6 text-2xl font-semibold">Edit {member.name}</h1>
                 <StaffForm member={member} roles={roles} categories={categories} />
             </div>
         </AppLayout>

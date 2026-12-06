@@ -34,11 +34,16 @@ export default function Index({ items, filters, statuses }: Props) {
         <AppLayout breadcrumbs={[{ title: 'Assignments', href: '/assignments' }]}>
             <Head title="Assignments" />
             <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Planning & coverage</p>
-                        <h1 className="mt-1">Assignments and deadlines</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">Keep stories moving and make upcoming coverage visible to the team.</p>
+                <div className="workspace-page-header workspace-page-header--assignments flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-4">
+                        <span className="workspace-header-icon flex size-12 shrink-0 items-center justify-center rounded-lg">
+                            <CalendarClock className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Planning & coverage</p>
+                            <h1 className="mt-1">Assignments and deadlines</h1>
+                            <p className="text-muted-foreground mt-2 text-sm">Keep stories moving and make upcoming coverage visible to the team.</p>
+                        </div>
                     </div>
                     <Button asChild className="shrink-0">
                         <Link href="/assignments/create">New assignment</Link>
