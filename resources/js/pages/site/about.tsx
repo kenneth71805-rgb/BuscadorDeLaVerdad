@@ -24,15 +24,13 @@ function Statement({ id, index, title, text }: { id: string; index: string; titl
     if (!text) return null;
 
     return (
-        <section id={id} className="border-paper-edge scroll-mt-28 border-t border-b py-10 sm:py-14">
-            <div className="grid gap-5 md:grid-cols-[8rem_minmax(0,1fr)] lg:grid-cols-[12rem_minmax(0,1fr)]">
-                <div className="flex items-start gap-4 md:block">
-                    <span className="font-display text-brass-text text-5xl leading-none opacity-70">{index}</span>
-                    <p className="text-ink-soft mt-1 text-xs font-semibold tracking-[0.16em] uppercase md:mt-5">{title}</p>
-                </div>
-                <div className="font-display text-forest max-w-3xl text-3xl leading-[1.25] font-semibold sm:text-4xl lg:text-[2.75rem]">
+        <section id={id} className="border-paper-edge scroll-mt-28 border-t py-7 sm:py-8">
+            <div className="grid gap-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(13rem,0.58fr)] sm:items-start">
+                <p className="font-display text-brass-text text-3xl leading-none">{index}</p>
+                <h2 className="font-display text-forest text-2xl leading-tight font-semibold sm:text-3xl">{title}</h2>
+                <div className="text-ink-soft text-sm leading-7 sm:text-base sm:leading-7">
                     {text.split(/\n{2,}/).map((paragraph, i) => (
-                        <p key={i} className="mb-5 last:mb-0">
+                        <p key={i} className="mb-4 last:mb-0">
                             {paragraph}
                         </p>
                     ))}
@@ -121,7 +119,7 @@ function People({ id, title, people }: { id: string; title: string; people: Prof
                                 }
                             }}
                             data-expanded={isExpanded}
-                            className="profile-card group border-forest-deep/20 bg-forest-deep relative isolate min-h-[26rem] w-full cursor-pointer overflow-hidden border text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white sm:min-h-[26rem] xl:min-h-[27rem]"
+                            className="profile-card group border-forest-deep/20 bg-forest-deep relative isolate min-h-[24rem] w-full cursor-pointer overflow-hidden border text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white sm:min-h-[25rem] xl:min-h-[26rem]"
                         >
                             {p.photo ? (
                                 <img
@@ -129,7 +127,7 @@ function People({ id, title, people }: { id: string; title: string; people: Prof
                                     alt={p.photo.alt}
                                     loading="lazy"
                                     onDoubleClick={() => setSelectedPhoto({ name: p.name, ...p.photo! })}
-                                    className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isExpanded ? 'scale-[1.035]' : 'scale-100'} group-hover:scale-[1.035]`}
+                                    className="profile-card-image absolute inset-0 h-full w-full object-cover object-[center_18%] saturate-[0.88]"
                                 />
                             ) : (
                                 <span className="font-display absolute inset-0 flex items-center justify-center bg-[linear-gradient(145deg,#14532d,#0d3820)] text-7xl text-white/25">
@@ -140,12 +138,15 @@ function People({ id, title, people }: { id: string; title: string; people: Prof
                                         .join('')}
                                 </span>
                             )}
-                            <span className="absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(180deg,rgba(13,56,32,0)_0%,rgba(13,56,32,0.12)_32%,rgba(13,56,32,0.30)_100%)] backdrop-blur-md transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [mask-image:linear-gradient(to_top,#000_68%,transparent_100%)] motion-reduce:transition-none" />
-                            <div className="profile-name-panel absolute right-0 bottom-0 left-0 z-10 bg-[#0d3820]/30 px-5 py-5 backdrop-blur-md sm:px-7 sm:py-6">
+                            <span className="absolute top-4 left-4 z-10 border-t border-l border-white/45 px-2 py-1 text-[0.62rem] font-semibold tracking-[0.16em] text-white/85 uppercase backdrop-blur-sm">
+                                {String(people.indexOf(p) + 1).padStart(2, '0')}
+                            </span>
+                            <span className="absolute top-4 right-4 z-10 h-px w-10 bg-white/60" />
+                            <div className="profile-name-panel absolute right-0 bottom-0 left-0 z-10 border-t border-white/20 bg-[#0d3820]/30 px-5 py-4 backdrop-blur-md sm:px-6 sm:py-5">
                                 <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-white/75 uppercase">{position}</p>
-                                <h3 className="font-display mt-2 max-w-xl text-2xl leading-tight font-semibold text-white sm:text-3xl">{p.name}</h3>
+                                <h3 className="font-display mt-1.5 max-w-xl text-2xl leading-tight font-semibold text-white sm:text-3xl">{p.name}</h3>
                                 <span
-                                    className={`mt-3 flex items-center justify-between border-t border-white/15 pt-3 text-xs font-semibold tracking-[0.12em] text-[#dcc58a] uppercase transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isExpanded ? 'opacity-90' : 'translate-y-0 opacity-65 group-hover:translate-y-[-2px] group-hover:opacity-100 group-focus-visible:opacity-100'}`}
+                                    className={`mt-2 flex items-center justify-between border-t border-white/15 pt-2 text-xs font-semibold tracking-[0.12em] text-[#dcc58a] uppercase transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isExpanded ? 'opacity-90' : 'translate-y-0 opacity-65 group-hover:translate-y-[-2px] group-hover:opacity-100 group-focus-visible:opacity-100'}`}
                                 >
                                     <span>{isExpanded ? 'Hide details' : 'See details?'}</span>
                                     <span
@@ -226,27 +227,29 @@ export default function About({ nav, content, current, former }: Props) {
         <PublicLayout nav={nav}>
             <Head title="About" />
             <div>
-                <section className="border-paper-edge border-t border-b py-10 sm:py-14 lg:py-16">
-                    <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-                        <div>
-                            <p className="text-brass-text text-xs font-semibold tracking-[0.18em] uppercase">KLD student publication</p>
-                            <h1 className="font-display text-forest mt-5 max-w-4xl text-[2.75rem] leading-[0.98] font-semibold break-words sm:text-7xl lg:text-[6.5rem]">
+                <section className="border-paper-edge border-t border-b py-7 sm:py-9">
+                    <div className="grid gap-6 lg:grid-cols-[11.5rem_minmax(0,1fr)_18rem] lg:items-stretch">
+                        <div className="border-brass/30 flex items-center border-b pb-5 lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0">
+                            <div>
+                                <p className="text-brass-text text-[0.68rem] font-semibold tracking-[0.16em] uppercase">KLD Student</p>
+                                <p className="text-forest font-display mt-1 text-xl leading-tight font-semibold">Publication</p>
+                            </div>
+                        </div>
+                        <div className="min-w-0 lg:px-2">
+                            <h1 className="font-display text-forest text-[2.55rem] leading-[0.95] font-semibold sm:text-6xl lg:text-[4.75rem]">
                                 About Los Sueños
                             </h1>
-                            <p className="text-ink-soft mt-7 max-w-2xl text-lg leading-8 sm:text-xl">
+                            <p className="text-ink-soft mt-4 max-w-2xl text-sm leading-6 sm:text-base sm:leading-7">
                                 Get to know the publication’s purpose, its editorial team, and the values behind its work.
                             </p>
                         </div>
-                        <aside className="border-forest-deep/20 border-l pl-6 lg:mb-2">
-                            <p className="text-brass-text text-xs font-semibold tracking-[0.16em] uppercase">Institutional affiliation</p>
-                            <p className="font-display text-forest mt-3 text-2xl leading-tight font-semibold">Kolehiyo ng Lungsod ng Dasmariñas</p>
-                            <p className="text-ink-soft mt-3 text-sm leading-6">
-                                The official student publication, committed to truth and service to the KLD community.
-                            </p>
+                        <aside className="border-forest-deep/15 border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                            <p className="text-brass-text text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Institutional affiliation</p>
+                            <p className="font-display text-forest mt-2 text-lg leading-tight font-semibold">Kolehiyo ng Lungsod ng Dasmariñas</p>
                             {current.length > 0 && (
-                                <p className="border-paper-edge text-ink-soft mt-5 border-t pt-4 text-sm">
-                                    <span className="font-display text-forest mr-2 text-2xl">{String(current.length).padStart(2, '0')}</span>
-                                    current {current.length === 1 ? 'member' : 'members'}
+                                <p className="text-ink-soft mt-3 text-xs leading-5">
+                                    <span className="text-forest font-semibold">{String(current.length).padStart(2, '0')}</span> current{' '}
+                                    {current.length === 1 ? 'member' : 'members'}
                                 </p>
                             )}
                         </aside>
@@ -256,7 +259,7 @@ export default function About({ nav, content, current, former }: Props) {
                 {pageSections.length > 0 && (
                     <nav
                         aria-label="On this page"
-                        className="border-paper-edge flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:gap-5 sm:py-5"
+                        className="border-paper-edge flex flex-col gap-3 border-b py-3 sm:flex-row sm:items-center sm:gap-5"
                     >
                         <p className="text-ink-soft shrink-0 text-xs font-semibold tracking-[0.14em] uppercase">On this page</p>
                         <ul className="flex flex-wrap gap-x-5 gap-y-3 sm:gap-x-6 sm:gap-y-2">
@@ -264,7 +267,7 @@ export default function About({ nav, content, current, former }: Props) {
                                 <li key={section.id}>
                                     <a
                                         href={`#${section.id}`}
-                                        className="text-forest decoration-brass/50 hover:decoration-brass focus-visible:outline-forest text-sm font-semibold underline decoration-1 underline-offset-8 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+                                        className="text-forest decoration-brass/50 hover:decoration-brass focus-visible:outline-forest text-xs font-semibold underline decoration-1 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm"
                                     >
                                         {section.label}
                                     </a>
