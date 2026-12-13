@@ -31,7 +31,7 @@ export default function DeadlineList({ deadlines }: { deadlines: Deadline[] }) {
             ) : (
                 <ul className="divide-border divide-y text-sm">
                     {deadlines.map((d) => (
-                        <li key={d.id} className="flex flex-col justify-between gap-2 py-4 first:pt-1 sm:flex-row sm:items-center">
+                        <li key={d.id} className="flex flex-col justify-between gap-3 py-4 first:pt-1 sm:flex-row sm:items-center">
                             <span className="min-w-0">
                                 <Link
                                     href={d.url}
