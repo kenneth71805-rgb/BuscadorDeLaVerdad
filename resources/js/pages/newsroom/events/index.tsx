@@ -1,187 +1,263 @@
-import ArchiveAction from '@/components/archive-action';
-import Flash from '@/components/flash';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
-import { formatEventWhen } from '@/lib/status';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { CalendarDays, MapPin } from 'lucide-react';
-import { FormEventHandler, useState } from 'react';
+import { getYearInTimezone } from '@/lib/event-display';
+import type { SharedData } from '@/types';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState, type FormEventHandler } from 'react';
+import {
+    EventCard,
+    EventsEmptyState,
+    EventsHeader,
+    EventsLoadError,
+    EventsLoadingSkeleton,
+    EventsPagination,
+    EventsToast,
+    EventsToolbar,
+    EventViewToggle,
+} from './components';
+import type { EventFilters, EventItem, EventPage } from './types';
 
-type Row = {
-    id: number;
-    title: string;
-    starts_at: string;
-    location: string | null;
-    is_all_day: boolean;
-    is_public: boolean;
-    archived_at: string | null;
-};
 type Props = {
-    events: { data: Row[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
-    filters: { q: string };
+    events: EventPage;
+    filters: EventFilters;
+    has_any_events: boolean;
     display_timezone: string;
 };
 
-const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
+const defaultFilters: EventFilters = {
+    q: '',
+    visibility: 'all',
+    type: 'all',
+    period: 'all',
+    month: '',
+    sort: 'soonest',
+};
 
-export default function Index({ events, filters, display_timezone }: Props) {
-    const currentYear = new Date().getFullYear();
-    const { data, setData, post, processing, errors } = useForm({ year: currentYear });
-    const [q, setQ] = useState(filters.q);
-    const importHolidays: FormEventHandler = (event) => {
+export default function Index({ events, filters, has_any_events, display_timezone }: Props) {
+    const currentYear = getYearInTimezone(new Date(), display_timezone);
+    const { data, setData, post, processing, errors } = useForm<Record<string, string>>({ year: String(currentYear) });
+    const { flash } = usePage<SharedData>().props;
+    const [activeFilters, setActiveFilters] = useState(filters);
+    const activeFiltersRef = useRef(filters);
+    const [searchValue, setSearchValue] = useState(filters.q);
+    const [isLoading, setIsLoading] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [view, setView] = useState<'grid' | 'list'>('grid');
+    const [undoEvent, setUndoEvent] = useState<EventItem | null>(null);
+    const [undoProcessing, setUndoProcessing] = useState(false);
+    const [dismissedToast, setDismissedToast] = useState<string | null>(null);
+
+    useEffect(() => {
+        activeFiltersRef.current = filters;
+        setActiveFilters(filters);
+        setSearchValue(filters.q);
+    }, [filters]);
+
+    const visitEvents = useCallback((nextFilters: EventFilters) => {
+        activeFiltersRef.current = nextFilters;
+        setActiveFilters(nextFilters);
+        setSearchValue(nextFilters.q);
+        setIsLoading(true);
+        setLoadError(null);
+        let completed = false;
+        let cancelled = false;
+
+        router.get('/newsroom/events', nextFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onSuccess: () => {
+                completed = true;
+            },
+            onError: () => {
+                completed = true;
+                setLoadError('Events could not be loaded. Check your filters and try again.');
+            },
+            onCancel: () => {
+                cancelled = true;
+            },
+            onFinish: () => {
+                setIsLoading(false);
+                if (!completed && !cancelled) {
+                    setLoadError('Events could not be loaded. Check your connection and try again.');
+                }
+            },
+        });
+    }, []);
+
+    useEffect(() => {
+        if (searchValue.trim() === activeFiltersRef.current.q) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            visitEvents({ ...activeFiltersRef.current, q: searchValue.trim() });
+        }, 350);
+
+        return () => window.clearTimeout(timeout);
+    }, [activeFilters.q, searchValue, visitEvents]);
+
+    function updateFilters(changes: Partial<EventFilters>) {
+        visitEvents({ ...activeFiltersRef.current, q: searchValue.trim(), ...changes });
+    }
+
+    function clearFilters() {
+        visitEvents(defaultFilters);
+    }
+
+    const importHolidays: FormEventHandler<HTMLFormElement> = (event) => {
         event.preventDefault();
+        setDismissedToast(null);
+        setUndoEvent(null);
         post(route('newsroom.events.import-holidays'), { preserveScroll: true });
     };
-    const search: FormEventHandler = (event) => {
-        event.preventDefault();
-        router.get('/newsroom/events', { q }, { preserveState: true });
-    };
+
+    function removeFilter(filter: keyof EventFilters) {
+        switch (filter) {
+            case 'q':
+                setSearchValue('');
+                updateFilters({ q: '' });
+                break;
+            case 'visibility':
+                updateFilters({ visibility: 'all' });
+                break;
+            case 'type':
+                updateFilters({ type: 'all' });
+                break;
+            case 'period':
+                updateFilters({ period: 'all' });
+                break;
+            case 'month':
+                updateFilters({ month: '' });
+                break;
+            case 'sort':
+                updateFilters({ sort: 'soonest' });
+                break;
+        }
+    }
+
+    function handleArchiveStateChange(event: EventItem, archived: boolean) {
+        setDismissedToast(null);
+        setUndoEvent(archived ? event : null);
+    }
+
+    function undoArchive() {
+        if (!undoEvent || undoProcessing) {
+            return;
+        }
+
+        setUndoProcessing(true);
+        let completed = false;
+        let cancelled = false;
+        router.patch(
+            route('newsroom.events.archive', undoEvent.id),
+            { archived: false },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    completed = true;
+                    setUndoEvent(null);
+                    setDismissedToast(null);
+                },
+                onError: () => {
+                    completed = true;
+                    setLoadError(`Could not restore "${undoEvent.title}". Please try again.`);
+                },
+                onCancel: () => {
+                    cancelled = true;
+                },
+                onFinish: () => {
+                    setUndoProcessing(false);
+                    if (!completed && !cancelled) {
+                        setLoadError(`Could not restore "${undoEvent.title}". Please try again.`);
+                    }
+                },
+            },
+        );
+    }
+
+    function retryLoad() {
+        visitEvents(activeFiltersRef.current);
+    }
+
+    const importError = errors.holiday_import ?? errors.year ?? null;
+    const currentToast = importError ?? flash?.success ?? null;
+    const toastMessage = currentToast !== dismissedToast ? currentToast : null;
+    const toastTone = importError ? 'error' : 'success';
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Events', href: '/newsroom/events' }]}>
-            <Head title="Events" />
-            <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header workspace-page-header--events flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Campus calendar</p>
-                        <h1 className="mt-1">Events and coverage dates</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">
-                            Share upcoming events publicly or keep newsroom coverage plans staff-only.
-                        </p>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Newsroom', href: '/newsroom/issues' },
+                { title: 'Events', href: '/newsroom/events' },
+            ]}
+        >
+            <Head title="Events and coverage dates" />
+            <div className="flex flex-col gap-5 p-4 sm:p-6">
+                <EventsHeader
+                    currentYear={currentYear}
+                    year={data.year}
+                    setYear={(year) => setData('year', year)}
+                    processing={processing}
+                    errors={errors}
+                    onImport={importHolidays}
+                />
+                <EventsToolbar
+                    filters={activeFilters}
+                    search={searchValue}
+                    onSearchChange={setSearchValue}
+                    onVisibilityChange={(visibility) => updateFilters({ visibility })}
+                    onTypeChange={(type) => updateFilters({ type })}
+                    onPeriodChange={(period) => updateFilters({ period })}
+                    onMonthChange={(month) => updateFilters({ month })}
+                    onSortChange={(sort) => updateFilters({ sort })}
+                    onRemoveFilter={removeFilter}
+                    onClearAll={clearFilters}
+                />
+                <section aria-labelledby="events-list-title" className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Schedule</p>
+                            <h2 id="events-list-title" className="font-display mt-1 text-xl font-semibold">
+                                Campus events
+                            </h2>
+                        </div>
+                        <EventViewToggle view={view} onChange={setView} />
                     </div>
-                    <div className="flex flex-wrap items-end gap-3">
-                        <Link href="/events" target="_blank" rel="noreferrer" className="text-primary text-sm underline">
-                            Preview public calendar
-                        </Link>
-                        <form onSubmit={importHolidays} className="flex flex-wrap items-end gap-2">
-                            <div className="grid gap-1">
-                                <Label htmlFor="holiday-year">Import holidays for</Label>
-                                <Input
-                                    id="holiday-year"
-                                    type="number"
-                                    min={2000}
-                                    max={currentYear + 5}
-                                    required
-                                    value={data.year}
-                                    onChange={(event) => setData('year', Number(event.target.value))}
-                                    className="w-28"
-                                />
-                            </div>
-                            <Button type="submit" variant="outline" disabled={processing}>
-                                {processing ? 'Importing...' : 'Import holidays'}
-                            </Button>
-                            <InputError message={errors.year ?? Object.entries(errors).find(([field]) => field === 'holiday_import')?.[1]} />
-                        </form>
-                        <Button asChild>
-                            <Link href="/newsroom/events/create">New event</Link>
-                        </Button>
+                    <div aria-live="polite" className="sr-only">
+                        {events.total} {events.total === 1 ? 'event' : 'events'} found
                     </div>
-                </div>
-                <p className="text-muted-foreground text-xs">
-                    National dates come from Nager.Date. Dasmariñas City’s November 26 holiday is also included. Imported events are public; verify
-                    dates for the selected year against official announcements.
-                </p>
-                <Flash />
-                <form onSubmit={search} className="flex max-w-lg gap-2">
-                    <Input aria-label="Search events" placeholder="Search event titles" value={q} onChange={(event) => setQ(event.target.value)} />
-                    <Button type="submit" variant="outline">
-                        Search
-                    </Button>
-                </form>
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                    <div>
-                        <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Schedule</p>
-                        <h2 className="font-display mt-1 text-xl font-semibold">Campus events</h2>
-                    </div>
-                    <p className="text-muted-foreground text-sm">
-                        {events.total} {events.total === 1 ? 'event' : 'events'} total
-                    </p>
-                </div>
-                {events.data.length === 0 ? (
-                    <div className="border-border/80 bg-card rounded-2xl border px-6 py-10 text-center shadow-sm">
-                        <span className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-2xl">
-                            <CalendarDays className="size-5" aria-hidden="true" />
-                        </span>
-                        <h3 className="font-display mt-3 text-lg font-semibold">{filters.q ? 'No matching events' : 'No events yet'}</h3>
-                        <p className="text-muted-foreground mt-1 text-sm">
-                            {filters.q ? 'Try another search or clear the search field.' : 'Create an event to start planning campus coverage.'}
-                        </p>
-                    </div>
-                ) : (
-                    <ul className="grid gap-3 md:grid-cols-2">
-                        {events.data.map((e) => (
-                            <li key={e.id} className="border-border/80 bg-card flex min-w-0 flex-col gap-4 rounded-2xl border p-4 shadow-sm">
-                                <div className="flex min-w-0 items-start gap-3">
-                                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
-                                        <CalendarDays className="size-5" aria-hidden="true" />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <Link
-                                            href={`/newsroom/events/${e.id}/edit`}
-                                            className="font-display hover:text-primary block text-lg leading-snug font-semibold underline-offset-4 hover:underline"
-                                        >
-                                            {e.title}
-                                        </Link>
-                                        <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
-                                            <span>{formatEventWhen(e.starts_at, e.is_all_day, display_timezone)}</span>
-                                        </p>
-                                        {e.location && (
-                                            <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
-                                                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                                                <span className="truncate">{e.location}</span>
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="border-border mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-                                    <div className="flex flex-wrap gap-2">
-                                        {e.archived_at && (
-                                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                                Archived
-                                            </span>
-                                        )}
-                                        <span
-                                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${e.is_public ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
-                                        >
-                                            {e.is_public ? 'Public' : 'Staff only'}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <Link
-                                            href={`/newsroom/events/${e.id}/edit`}
-                                            className="text-primary text-sm font-semibold underline-offset-4 hover:underline"
-                                        >
-                                            Edit
-                                        </Link>
-                                        <ArchiveAction
-                                            href={route('newsroom.events.archive', e.id)}
-                                            archived={Boolean(e.archived_at)}
-                                            noun={`event "${e.title}"`}
-                                        />
-                                    </div>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {events.total > 0 && (
-                    <nav aria-label="Pagination" className="flex flex-wrap gap-2 text-sm">
-                        {events.links
-                            .filter((link) => link.url)
-                            .map((link) => (
-                                <Link
-                                    key={link.label}
-                                    href={link.url!}
-                                    className={`rounded border px-3 py-1 ${link.active ? 'bg-primary text-primary-foreground' : ''}`}
-                                >
-                                    {pageLabel(link.label)}
-                                </Link>
+                    {isLoading ? (
+                        <EventsLoadingSkeleton view={view} />
+                    ) : loadError ? (
+                        <EventsLoadError message={loadError} onRetry={retryLoad} />
+                    ) : events.data.length === 0 ? (
+                        <EventsEmptyState hasAnyEvents={has_any_events} onClearFilters={clearFilters} />
+                    ) : (
+                        <ul
+                            aria-label="Campus events"
+                            aria-busy={isLoading}
+                            className={
+                                view === 'grid' ? 'grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3' : 'grid grid-cols-1 gap-3'
+                            }
+                        >
+                            {events.data.map((event) => (
+                                <EventCard key={event.id} event={event} timezone={display_timezone} onArchiveStateChange={handleArchiveStateChange} />
                             ))}
-                    </nav>
-                )}
+                        </ul>
+                    )}
+                    {!isLoading && !loadError && events.total > 0 && <EventsPagination events={events} />}
+                </section>
+                <EventsToast
+                    message={toastMessage}
+                    tone={toastTone}
+                    undoEvent={undoEvent}
+                    undoProcessing={undoProcessing}
+                    onUndo={undoArchive}
+                    onDismiss={() => {
+                        setDismissedToast(toastMessage);
+                        setUndoEvent(null);
+                    }}
+                />
             </div>
         </AppLayout>
     );

@@ -232,7 +232,7 @@ it('imports public Philippine and Dasmariñas holidays idempotently as public ev
         ->assertForbidden();
 
     $this->from('/newsroom/events')->actingAs($admin)
-        ->post('/newsroom/events/import-holidays', ['year' => 2026])
+        ->post('/newsroom/events/import-holidays', ['year' => '2026'])
         ->assertRedirect('/newsroom/events')
         ->assertSessionHas('success', '2 holiday events imported; 0 already existed.');
 
