@@ -1,127 +1,137 @@
-import InputError from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
-import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
+import { useRef, useState, type FormEventHandler } from 'react';
 
-import HeadingSmall from '@/components/heading-small';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+    PasswordInput,
+    SavedIndicator,
+    SettingsErrorSummary,
+    SettingsField,
+    SettingsSection,
+    SettingsSubmitButton,
+} from './components';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Password settings',
-        href: '/settings/password',
-    },
+    { title: 'Settings', href: '/settings/profile' },
+    { title: 'Password', href: '/settings/password' },
 ];
 
 export default function Password() {
-    const passwordInput = useRef<HTMLInputElement>(null);
-    const currentPasswordInput = useRef<HTMLInputElement>(null);
-
     const { data, setData, errors, put, reset, processing, recentlySuccessful } = useForm({
         current_password: '',
         password: '',
         password_confirmation: '',
     });
+    const [confirmationTouched, setConfirmationTouched] = useState(false);
+    const errorSummaryRef = useRef<HTMLDivElement>(null);
+    const savedStatusRef = useRef<HTMLSpanElement>(null);
 
-    const updatePassword: FormEventHandler = (e) => {
-        e.preventDefault();
+    const updatePassword: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
 
         put(route('password.update'), {
             preserveScroll: true,
-            onSuccess: () => reset(),
-            onError: (errors) => {
-                if (errors.password) {
-                    reset('password', 'password_confirmation');
-                    passwordInput.current?.focus();
-                }
-
-                if (errors.current_password) {
-                    reset('current_password');
-                    currentPasswordInput.current?.focus();
-                }
+            onSuccess: () => {
+                reset();
+                setConfirmationTouched(false);
+                window.requestAnimationFrame(() => savedStatusRef.current?.focus());
+            },
+            onError: () => {
+                window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
             },
         });
     };
 
+    const confirmationMismatch =
+        confirmationTouched &&
+        data.password_confirmation.length > 0 &&
+        data.password_confirmation !== data.password;
+    const passwordMatchError = confirmationMismatch ? 'Passwords do not match.' : undefined;
+    const passwordMatchHelper =
+        confirmationTouched && data.password_confirmation.length > 0 && !confirmationMismatch ? 'Passwords match.' : undefined;
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
+            <Head title="Password settings" />
+            <SettingsLayout activeSection="password">
+                <SettingsSection
+                    id="password-settings"
+                    title="Update password"
+                    description="Choose a password that is at least 8 characters long."
+                >
+                    <SettingsErrorSummary
+                        summaryRef={errorSummaryRef}
+                        errors={{
+                            current_password: errors.current_password,
+                            password: errors.password,
+                            password_confirmation: errors.password_confirmation,
+                        }}
+                        title="Your password could not be updated."
+                    />
 
-            <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
+                    <form onSubmit={updatePassword} className="space-y-5">
+                        <SettingsField id="current_password" label="Current password" error={errors.current_password}>
+                            {(fieldProps) => (
+                                <PasswordInput
+                                    fieldProps={fieldProps}
+                                    name="current_password"
+                                    label="Current password"
+                                    autoComplete="current-password"
+                                    value={data.current_password}
+                                    onChange={(value) => setData('current_password', value)}
+                                />
+                            )}
+                        </SettingsField>
 
-                    <form onSubmit={updatePassword} className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="current_password">Current password</Label>
+                        <SettingsField
+                            id="password"
+                            label="New password"
+                            helper="Use at least 8 characters."
+                            error={errors.password}
+                        >
+                            {(fieldProps) => (
+                                <PasswordInput
+                                    fieldProps={fieldProps}
+                                    name="password"
+                                    label="New password"
+                                    autoComplete="new-password"
+                                    value={data.password}
+                                    onChange={(value) => setData('password', value)}
+                                />
+                            )}
+                        </SettingsField>
 
-                            <Input
-                                id="current_password"
-                                ref={currentPasswordInput}
-                                value={data.current_password}
-                                onChange={(e) => setData('current_password', e.target.value)}
-                                type="password"
-                                className="mt-1 block w-full"
-                                autoComplete="current-password"
-                                placeholder="Current password"
+                        <SettingsField
+                            id="password_confirmation"
+                            label="Confirm new password"
+                            helper={passwordMatchHelper}
+                            error={errors.password_confirmation ?? passwordMatchError}
+                        >
+                            {(fieldProps) => (
+                                <PasswordInput
+                                    fieldProps={fieldProps}
+                                    name="password_confirmation"
+                                    label="Confirm new password"
+                                    autoComplete="new-password"
+                                    value={data.password_confirmation}
+                                    onChange={(value) => setData('password_confirmation', value)}
+                                    onBlur={() => setConfirmationTouched(true)}
+                                />
+                            )}
+                        </SettingsField>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                            <SettingsSubmitButton
+                                label="Save password"
+                                processing={processing}
+                                disabled={confirmationMismatch}
                             />
-
-                            <InputError message={errors.current_password} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">New password</Label>
-
-                            <Input
-                                id="password"
-                                ref={passwordInput}
-                                value={data.password}
-                                onChange={(e) => setData('password', e.target.value)}
-                                type="password"
-                                className="mt-1 block w-full"
-                                autoComplete="new-password"
-                                placeholder="New password"
-                            />
-
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">Confirm password</Label>
-
-                            <Input
-                                id="password_confirmation"
-                                value={data.password_confirmation}
-                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                type="password"
-                                className="mt-1 block w-full"
-                                autoComplete="new-password"
-                                placeholder="Confirm password"
-                            />
-
-                            <InputError message={errors.password_confirmation} />
-                        </div>
-
-                        <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save password</Button>
-
-                            <Transition
-                                show={recentlySuccessful}
-                                enter="transition ease-in-out"
-                                enterFrom="opacity-0"
-                                leave="transition ease-in-out"
-                                leaveTo="opacity-0"
-                            >
-                                <p className="text-sm text-neutral-600">Saved</p>
-                            </Transition>
+                            <SavedIndicator show={recentlySuccessful} statusRef={savedStatusRef} />
                         </div>
                     </form>
-                </div>
+                </SettingsSection>
             </SettingsLayout>
         </AppLayout>
     );

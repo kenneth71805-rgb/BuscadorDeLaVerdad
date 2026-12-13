@@ -8,25 +8,94 @@ use App\Http\Requests\StaffRequest;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class StaffController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $q = trim((string) $request->query('q', ''));
+        $validated = $request->validate([
+            'q' => ['nullable', 'string'],
+            'role' => ['nullable', Rule::in(['all', ...array_map(fn (Role $role) => $role->value, Role::cases())])],
+            'status' => ['nullable', Rule::in(['all', 'active', 'inactive'])],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'sort' => ['nullable', Rule::in(['name', 'role', 'status', 'created_at'])],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+        ]);
+        $q = trim((string) ($validated['q'] ?? ''));
+        $role = $validated['role'] ?? 'all';
+        $status = $validated['status'] ?? 'all';
+        $categoryId = (string) ($validated['category_id'] ?? '');
+        $sort = $validated['sort'] ?? 'name';
+        $direction = $validated['direction'] ?? 'asc';
 
-        $staff = User::query()->whereNotNull('role')->with('categories:id,name')
-            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
-                ->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
-            ->orderBy('name')->paginate(20)->withQueryString()
-            ->through(fn (User $u) => $this->present($u));
+        $staffQuery = User::query()->whereNotNull('role')->with('categories:id,name')
+            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('name', 'like', "%{$q}%")
+                ->orWhere('email', 'like', "%{$q}%")))
+            ->when($role !== 'all', fn (Builder $query) => $query->where('role', $role))
+            ->when($status === 'active', fn (Builder $query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn (Builder $query) => $query->where('is_active', false))
+            ->when($categoryId !== '', fn (Builder $query) => $query->whereHas(
+                'categories',
+                fn (Builder $categories) => $categories->whereKey((int) $categoryId),
+            ));
 
-        return Inertia::render('admin/staff/index', ['staff' => $staff, 'filters' => ['q' => $q]]);
+        if ($sort === 'role') {
+            $staffQuery->orderByRaw("CASE role WHEN 'admin' THEN 0 WHEN 'editor_in_chief' THEN 1 WHEN 'category_head' THEN 2 ELSE 3 END {$direction}");
+        } elseif ($sort === 'status') {
+            $staffQuery->orderBy('is_active', $direction === 'asc' ? 'desc' : 'asc');
+        } else {
+            $staffQuery->orderBy($sort, $direction);
+        }
+
+        $activeAdminCount = User::query()->where('role', Role::Admin->value)->where('is_active', true)->count();
+        $staff = $staffQuery->orderBy('id')->paginate(20)->withQueryString()
+            ->through(function (User $user) use ($request, $activeAdminCount) {
+                $blockedReason = $request->user()->is($user)
+                    ? 'self'
+                    : ($user->role === Role::Admin && $user->is_active && $activeAdminCount <= 1 ? 'last_admin' : null);
+
+                return $this->present($user) + [
+                    'created_at' => $user->created_at?->toIso8601String(),
+                    'deactivate_blocked_reason' => $blockedReason,
+                ];
+            });
+
+        $summary = User::query()->whereNotNull('role')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) as active')
+            ->selectRaw('COALESCE(SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END), 0) as inactive')
+            ->selectRaw('COALESCE(SUM(CASE WHEN role = ? THEN 1 ELSE 0 END), 0) as admins', [Role::Admin->value])
+            ->first();
+
+        return Inertia::render('admin/staff/index', [
+            'staff' => $staff,
+            'filters' => [
+                'q' => $q,
+                'role' => $role,
+                'status' => $status,
+                'category_id' => $categoryId,
+                'sort' => $sort,
+                'direction' => $direction,
+            ],
+            'summary' => [
+                'total' => (int) $summary->total,
+                'active' => (int) $summary->active,
+                'inactive' => (int) $summary->inactive,
+                'admins' => (int) $summary->admins,
+            ],
+            'roles' => collect(Role::cases())->map(fn (Role $role) => ['value' => $role->value, 'label' => $role->label()])->all(),
+            'categories' => Category::query()->orderBy('sort_order')->get(['id', 'name']),
+            'display_timezone' => config('app.display_timezone'),
+        ]);
     }
 
     public function create()

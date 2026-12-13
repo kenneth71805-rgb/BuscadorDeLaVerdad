@@ -1,122 +1,335 @@
-import ArchiveAction from '@/components/archive-action';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import WorkspacePageHeading from '@/components/workspace-page-heading';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import type { SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { FormEventHandler, useState } from 'react';
-
-type Row = {
-    id: number;
-    name: string;
-    email: string;
-    role_label: string;
-    position: string | null;
-    is_active: boolean;
-    categories: string[];
-};
+import { Users } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    StaffEmptyState,
+    StaffLoadError,
+    StaffLoadingSkeleton,
+    StaffPagination,
+    StaffStats,
+    StaffTable,
+    StaffToast,
+    StaffToolbar,
+} from './components';
+import { mergeStaffFilters } from './helpers';
+import type { SortDirection, StaffCategory, StaffFilters, StaffMember, StaffPage, StaffRoleOption, StaffSort, StaffSummary } from './types';
 
 type Props = {
-    staff: { data: Row[]; links: { url: string | null; label: string; active: boolean }[] };
-    filters: { q: string };
+    staff: StaffPage;
+    filters: StaffFilters;
+    summary: StaffSummary;
+    categories: StaffCategory[];
+    roles: StaffRoleOption[];
+    display_timezone: string;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Staff accounts', href: '/admin/staff' }];
+type ToastState = {
+    message: string;
+    tone: 'success' | 'error';
+};
 
-export default function Index({ staff, filters }: Props) {
+const defaultFilters: StaffFilters = {
+    q: '',
+    role: 'all',
+    status: 'all',
+    category_id: '',
+    sort: 'name',
+    direction: 'asc',
+};
+
+export default function Index({ staff, filters, summary, categories, roles, display_timezone }: Props) {
     const { flash } = usePage<SharedData>().props;
-    const [q, setQ] = useState(filters.q);
+    const [activeFilters, setActiveFilters] = useState(filters);
+    const activeFiltersRef = useRef(filters);
+    const listVisitId = useRef(0);
+    const [searchValue, setSearchValue] = useState(filters.q);
+    const [isLoading, setIsLoading] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [toast, setToast] = useState<ToastState | null>(null);
+    const [undoMember, setUndoMember] = useState<StaffMember | null>(null);
+    const [undoProcessing, setUndoProcessing] = useState(false);
 
-    const search: FormEventHandler = (e) => {
-        e.preventDefault();
-        router.get('/admin/staff', { q }, { preserveState: true });
-    };
+    useEffect(() => {
+        activeFiltersRef.current = filters;
+        setActiveFilters(filters);
+        setSearchValue(filters.q);
+    }, [filters]);
+
+    useEffect(() => {
+        if (flash?.success) {
+            setToast({ message: flash.success, tone: 'success' });
+        }
+    }, [flash?.success]);
+
+    const visitFilters = useCallback((nextFilters: StaffFilters) => {
+        const visitId = listVisitId.current + 1;
+        listVisitId.current = visitId;
+        activeFiltersRef.current = nextFilters;
+        setActiveFilters(nextFilters);
+        setSearchValue(nextFilters.q);
+        setIsLoading(true);
+        setLoadError(null);
+        let completed = false;
+        let cancelled = false;
+
+        router.get('/admin/staff', nextFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                completed = true;
+            },
+            onError: () => {
+                if (visitId !== listVisitId.current) {
+                    return;
+                }
+                completed = true;
+                setLoadError('Staff accounts could not be loaded. Check your filters and try again.');
+            },
+            onCancel: () => {
+                cancelled = true;
+            },
+            onFinish: () => {
+                if (visitId !== listVisitId.current) {
+                    return;
+                }
+                setIsLoading(false);
+                if (!completed && !cancelled) {
+                    setLoadError('Staff accounts could not be loaded. Check your connection and try again.');
+                }
+            },
+        });
+    }, []);
+
+    useEffect(() => {
+        if (searchValue.trim() === activeFiltersRef.current.q) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            visitFilters(mergeStaffFilters(activeFiltersRef.current, { q: searchValue }));
+        }, 350);
+
+        return () => window.clearTimeout(timeout);
+    }, [searchValue, visitFilters]);
+
+    function updateFilters(changes: Partial<StaffFilters>) {
+        visitFilters(mergeStaffFilters(activeFiltersRef.current, { q: searchValue, ...changes }));
+    }
+
+    function clearFilters() {
+        setSearchValue('');
+        visitFilters(defaultFilters);
+    }
+
+    function removeFilter(filter: keyof StaffFilters) {
+        switch (filter) {
+            case 'q':
+                setSearchValue('');
+                updateFilters({ q: '' });
+                break;
+            case 'role':
+                updateFilters({ role: 'all' });
+                break;
+            case 'status':
+                updateFilters({ status: 'all' });
+                break;
+            case 'category_id':
+                updateFilters({ category_id: '' });
+                break;
+            case 'sort':
+                updateFilters({ sort: 'name', direction: 'asc' });
+                break;
+            case 'direction':
+                updateFilters({ direction: 'asc' });
+                break;
+        }
+    }
+
+    function selectStat(stat: 'total' | 'active' | 'inactive' | 'admins') {
+        if (stat === 'total') {
+            clearFilters();
+            return;
+        }
+
+        setSearchValue('');
+        updateFilters({
+            q: '',
+            role: stat === 'admins' ? 'admin' : 'all',
+            status: stat === 'active' ? 'active' : stat === 'inactive' ? 'inactive' : 'all',
+            category_id: '',
+        });
+    }
+
+    function navigatePage(url: string) {
+        const visitId = listVisitId.current + 1;
+        listVisitId.current = visitId;
+        setIsLoading(true);
+        setLoadError(null);
+        let completed = false;
+        let cancelled = false;
+
+        router.get(
+            url,
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    completed = true;
+                },
+                onError: () => {
+                    if (visitId !== listVisitId.current) {
+                        return;
+                    }
+                    completed = true;
+                    setLoadError('That staff page could not be loaded. Please try again.');
+                },
+                onCancel: () => {
+                    cancelled = true;
+                },
+                onFinish: () => {
+                    if (visitId !== listVisitId.current) {
+                        return;
+                    }
+                    setIsLoading(false);
+                    if (!completed && !cancelled) {
+                        setLoadError('That staff page could not be loaded. Check your connection and try again.');
+                    }
+                },
+            },
+        );
+    }
+
+    function retryLoad() {
+        visitFilters(activeFiltersRef.current);
+    }
+
+    function handleStatusChange(member: StaffMember, active: boolean) {
+        setUndoMember(active ? null : member);
+        setToast({
+            message: active ? `${member.name} reactivated.` : `${member.name} deactivated.`,
+            tone: 'success',
+        });
+    }
+
+    function handleActionError(message: string) {
+        setToast({ message, tone: 'error' });
+    }
+
+    function undoDeactivation() {
+        if (!undoMember || undoProcessing) {
+            return;
+        }
+
+        setUndoProcessing(true);
+        let completed = false;
+        let cancelled = false;
+
+        router.patch(
+            route('admin.staff.archive', undoMember.id),
+            { archived: false },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    completed = true;
+                    setUndoMember(null);
+                    setToast({ message: `${undoMember.name} reactivated.`, tone: 'success' });
+                },
+                onError: () => {
+                    completed = true;
+                    setToast({ message: `Could not reactivate ${undoMember.name}. Please try again.`, tone: 'error' });
+                },
+                onCancel: () => {
+                    cancelled = true;
+                },
+                onFinish: () => {
+                    setUndoProcessing(false);
+                    if (!completed && !cancelled) {
+                        setToast({ message: `Could not reactivate ${undoMember.name}. Please try again.`, tone: 'error' });
+                    }
+                },
+            },
+        );
+    }
+
+    function changeSort(column: StaffSort, direction: SortDirection) {
+        updateFilters({ sort: column, direction });
+    }
+
+    const toastMessage = toast?.message ?? null;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            contentClassName="overflow-x-hidden"
+            breadcrumbs={[
+                { title: 'Admin', href: '/admin' },
+                { title: 'Staff accounts', href: '/admin/staff' },
+            ]}
+        >
             <Head title="Staff accounts" />
-            <div className="flex flex-col gap-4 p-4">
-                <div className="workspace-page-header workspace-page-header--directory flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Access & permissions</p>
-                        <h1 className="mt-1">Staff accounts</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">Manage newsroom access, roles, and section responsibilities.</p>
-                    </div>
-                    <Button asChild>
-                        <Link href="/admin/staff/create">Add staff account</Link>
-                    </Button>
-                </div>
+            <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
+                <WorkspacePageHeading
+                    eyebrow="Access & permissions"
+                    title="Staff accounts"
+                    description="Manage newsroom access, roles, and section responsibilities."
+                    icon={Users}
+                    action={
+                        <Button asChild className="shrink-0">
+                            <Link href="/admin/staff/create">Add staff account</Link>
+                        </Button>
+                    }
+                />
 
-                {flash?.success && (
-                    <p className="rounded-md border border-green-600/30 bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">
-                        {flash.success}
-                    </p>
+                <StaffStats summary={summary} onSelect={selectStat} />
+
+                <StaffToolbar
+                    filters={activeFilters}
+                    categories={categories}
+                    roles={roles}
+                    search={searchValue}
+                    onSearchChange={setSearchValue}
+                    onFilterChange={updateFilters}
+                    onRemoveFilter={removeFilter}
+                    onClearAll={clearFilters}
+                />
+
+                <p aria-live="polite" className="text-muted-foreground text-sm">
+                    {staff.total} {staff.total === 1 ? 'staff account' : 'staff accounts'} found
+                </p>
+
+                {isLoading ? (
+                    <StaffLoadingSkeleton />
+                ) : loadError ? (
+                    <StaffLoadError message={loadError} onRetry={retryLoad} />
+                ) : staff.data.length === 0 ? (
+                    <StaffEmptyState noStaff={summary.total === 0} onClearFilters={clearFilters} />
+                ) : (
+                    <StaffTable
+                        staff={staff.data}
+                        filters={activeFilters}
+                        timezone={display_timezone}
+                        onSort={changeSort}
+                        onStatusChange={handleStatusChange}
+                        onActionError={handleActionError}
+                    />
                 )}
 
-                <form onSubmit={search} className="flex max-w-md gap-2">
-                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" aria-label="Search staff" />
-                    <Button type="submit" variant="outline">
-                        Search
-                    </Button>
-                </form>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b text-xs uppercase">
-                            <tr>
-                                <th className="py-2 pr-4">Name</th>
-                                <th className="py-2 pr-4">Role</th>
-                                <th className="py-2 pr-4">Sections</th>
-                                <th className="py-2 pr-4">Status</th>
-                                <th className="py-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {staff.data.map((m) => (
-                                <tr key={m.id} className="border-b">
-                                    <td className="py-2 pr-4">
-                                        <div className="font-medium">{m.name}</div>
-                                        <div className="text-muted-foreground text-xs">{m.email}</div>
-                                    </td>
-                                    <td className="py-2 pr-4">
-                                        {m.role_label}
-                                        {m.position && <div className="text-muted-foreground text-xs">{m.position}</div>}
-                                    </td>
-                                    <td className="py-2 pr-4">{m.categories.join(', ') || '—'}</td>
-                                    <td className="py-2 pr-4">
-                                        <span
-                                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${m.is_active ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-muted text-muted-foreground'}`}
-                                        >
-                                            {m.is_active ? 'Active' : 'Deactivated'}
-                                        </span>
-                                    </td>
-                                    <td className="py-2 text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <Link href={`/admin/staff/${m.id}/edit`} className="underline">
-                                                Edit
-                                            </Link>
-                                            <ArchiveAction
-                                                href={route('admin.staff.archive', m.id)}
-                                                archived={!m.is_active}
-                                                noun={`account for ${m.name}`}
-                                                archiveLabel="Deactivate"
-                                                restoreLabel="Reactivate"
-                                                confirmMessage={`Deactivate ${m.name}'s account? They will lose newsroom access.`}
-                                            />
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {staff.data.length === 0 && (
-                                <tr>
-                                    <td colSpan={5} className="text-muted-foreground py-6 text-center">
-                                        No staff accounts found.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                {!isLoading && !loadError && staff.total > 0 && <StaffPagination staff={staff} onNavigate={navigatePage} />}
+                <StaffToast
+                    message={toastMessage}
+                    tone={toast?.tone ?? 'success'}
+                    canUndo={Boolean(undoMember)}
+                    undoProcessing={undoProcessing}
+                    onUndo={undoDeactivation}
+                    onDismiss={() => {
+                        setToast(null);
+                        setUndoMember(null);
+                    }}
+                />
             </div>
         </AppLayout>
     );

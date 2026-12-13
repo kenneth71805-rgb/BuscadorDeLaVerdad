@@ -4,10 +4,11 @@ import { type BreadcrumbItem } from '@/types';
 interface AppLayoutProps {
     children: React.ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    contentClassName?: string;
 }
 
-export default ({ children, breadcrumbs, ...props }: AppLayoutProps) => (
-    <AppLayoutTemplate breadcrumbs={breadcrumbs} {...props}>
+export default ({ children, breadcrumbs, contentClassName }: AppLayoutProps) => (
+    <AppLayoutTemplate breadcrumbs={breadcrumbs} contentClassName={contentClassName}>
         {children}
     </AppLayoutTemplate>
 );

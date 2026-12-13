@@ -92,6 +92,51 @@ it('does not let non-admins manage staff', function () {
     expect(User::where('email', 'maria@example.com')->exists())->toBeFalse();
 });
 
+it('filters staff accounts by role, status, section, and search while keeping summary totals global', function () {
+    $admin = User::factory()->admin()->create(['name' => 'Chief Admin']);
+    $section = Category::factory()->create(['name' => 'Photojournalism']);
+    $head = User::factory()->head()->create(['name' => 'Kenneth Santos', 'email' => 'kenneth@example.com']);
+    $head->categories()->attach($section);
+    $inactiveEditor = User::factory()->editor()->create(['name' => 'Inactive Editor']);
+    $inactiveEditor->forceFill(['is_active' => false])->save();
+
+    $this->actingAs($admin)
+        ->get('/admin/staff?q=Kenneth&role=category_head&status=active&category_id='.$section->id.'&sort=name&direction=asc')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/staff/index')
+            ->where('staff.total', 1)
+            ->where('staff.data.0.id', $head->id)
+            ->where('staff.data.0.categories.0', 'Photojournalism')
+            ->where('staff.data.0.deactivate_blocked_reason', null)
+            ->where('filters.q', 'Kenneth')
+            ->where('filters.role', 'category_head')
+            ->where('filters.status', 'active')
+            ->where('filters.category_id', (string) $section->id)
+            ->where('summary.total', 3)
+            ->where('summary.active', 2)
+            ->where('summary.inactive', 1)
+            ->where('summary.admins', 1)
+            ->where('display_timezone', 'Asia/Manila'));
+
+    $this->get('/admin/staff?sort=role&direction=asc')->assertInertia(fn (Assert $page) => $page
+        ->where('staff.data.0.role', 'admin')
+        ->where('staff.data.1.role', 'editor_in_chief')
+        ->where('staff.data.2.role', 'category_head'));
+
+    $this->get('/admin/staff?sort=status&direction=asc')->assertInertia(fn (Assert $page) => $page
+        ->where('staff.data.0.is_active', true)
+        ->where('staff.data.2.is_active', false));
+});
+
+it('marks the signed-in staff account as unavailable for deactivation in the directory', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get('/admin/staff')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('staff.data.0.id', $admin->id)
+        ->where('staff.data.0.deactivate_blocked_reason', 'self'));
+});
+
 it('does not let an admin demote or deactivate themselves', function () {
     $admin = User::factory()->admin()->create();
     User::factory()->admin()->create(); // a second admin exists

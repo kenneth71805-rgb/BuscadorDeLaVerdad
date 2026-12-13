@@ -973,6 +973,28 @@
     padding-left: 1rem;
 }
 
+.workspace-content .workspace-page-header--compact {
+    overflow: visible;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 0 1rem;
+    box-shadow: none;
+}
+
+.workspace-content .workspace-page-header--compact > span:first-child {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--gold) 16%, var(--card));
+    color: var(--primary);
+}
+
+.workspace-content .workspace-page-header--compact p:first-of-type {
+    color: var(--primary);
+}
+
 @media (max-width: 640px) {
     .workspace-content .workspace-page-header--assignments > div:first-child,
     .workspace-content .workspace-page-header--assignments [data-slot='button'] {

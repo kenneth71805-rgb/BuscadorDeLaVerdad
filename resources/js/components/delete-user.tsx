@@ -1,90 +1,160 @@
-import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
-
-// Components...
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useForm } from '@inertiajs/react';
+import { LoaderCircle } from 'lucide-react';
+import { useRef, useState, type FormEventHandler } from 'react';
 
-import HeadingSmall from '@/components/heading-small';
+import {
+    PasswordInput,
+    SettingsErrorSummary,
+    SettingsField,
+    SettingsSection,
+} from '@/pages/settings/components';
 
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-
-export default function DeleteUser() {
-    const passwordInput = useRef<HTMLInputElement>(null);
+export default function DeleteUser({
+    userName,
+    userEmail,
+    blockedReason,
+}: {
+    userName: string;
+    userEmail: string;
+    blockedReason: string | null;
+}) {
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
+    const [open, setOpen] = useState(false);
+    const [typedConfirmation, setTypedConfirmation] = useState('');
+    const [accountError, setAccountError] = useState<string | null>(null);
+    const passwordInputRef = useRef<HTMLInputElement>(null);
+    const errorSummaryRef = useRef<HTMLDivElement>(null);
 
-    const deleteUser: FormEventHandler = (e) => {
-        e.preventDefault();
+    function closeDialog() {
+        setOpen(false);
+        reset();
+        clearErrors();
+        setTypedConfirmation('');
+        setAccountError(null);
+    }
+
+    const deleteUser: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
 
         destroy(route('profile.destroy'), {
             preserveScroll: true,
-            onSuccess: () => closeModal(),
-            onError: () => passwordInput.current?.focus(),
+            onSuccess: closeDialog,
+            onError: (serverErrors) => {
+                setAccountError(serverErrors.account ?? null);
+                window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
+            },
             onFinish: () => reset(),
         });
     };
 
-    const closeModal = () => {
-        clearErrors();
-        reset();
+    const fieldErrors: Record<string, string | undefined> = {
+        password: errors.password,
+        account: accountError ?? undefined,
     };
 
     return (
-        <div className="space-y-6">
-            <HeadingSmall title="Delete account" description="Delete your account and all of its resources" />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">Please proceed with caution, this cannot be undone.</p>
+        <>
+            <SettingsSection
+                id="danger-zone"
+                title="Danger zone"
+                description="Review the account and content impact before starting a permanent deletion."
+            >
+                <div className="border-border flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="space-y-1">
+                        <h3 className="text-foreground text-sm font-semibold">Delete account</h3>
+                        <p className="text-muted-foreground max-w-xl text-sm leading-5">
+                            Deleting removes your login and section assignments. The current database blocks deletion while this account is linked
+                            to article bylines, uploaded media, assignments, or correction requests; those records are not reassigned automatically.
+                        </p>
+                    </div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={Boolean(blockedReason)}
+                        onClick={() => setOpen(true)}
+                        className="shrink-0 border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                        Delete account
+                    </Button>
+                    {blockedReason && (
+                        <p role="status" className="text-destructive text-sm sm:basis-full">
+                            {blockedReason}
+                        </p>
+                    )}
                 </div>
+            </SettingsSection>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="destructive">Delete account</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
+            <Dialog open={open} onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : closeDialog())}>
+                <DialogContent
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        passwordInputRef.current?.focus();
+                    }}
+                >
+                    <DialogHeader>
+                        <DialogTitle>Delete {userName}&apos;s account?</DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password
-                            to confirm you would like to permanently delete your account.
+                            This ends your session and removes your account and direct section assignments. Existing bylines, media, assignments,
+                            and correction requests are retained; the current database prevents deletion while those records still reference you.
                         </DialogDescription>
-                        <form className="space-y-6" onSubmit={deleteUser}>
-                            <div className="grid gap-2">
-                                <Label htmlFor="password" className="sr-only">
-                                    Password
-                                </Label>
+                    </DialogHeader>
 
-                                <Input
-                                    id="password"
-                                    type="password"
+                    <SettingsErrorSummary
+                        summaryRef={errorSummaryRef}
+                        errors={fieldErrors}
+                        title="Your account could not be deleted."
+                    />
+
+                    <form onSubmit={deleteUser} className="space-y-5">
+                        <SettingsField id="delete-password" label="Current password" error={errors.password}>
+                            {(fieldProps) => (
+                                <PasswordInput
+                                    fieldProps={fieldProps}
+                                    inputRef={passwordInputRef}
                                     name="password"
-                                    ref={passwordInput}
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Password"
+                                    label="Current password"
                                     autoComplete="current-password"
+                                    value={data.password}
+                                    onChange={(value) => setData('password', value)}
                                 />
+                            )}
+                        </SettingsField>
 
-                                <InputError message={errors.password} />
-                            </div>
+                        <SettingsField id="delete-confirmation" label="Type DELETE to confirm">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    name="delete_confirmation"
+                                    type="text"
+                                    autoComplete="off"
+                                    autoCapitalize="characters"
+                                    value={typedConfirmation}
+                                    onChange={(event) => setTypedConfirmation(event.target.value)}
+                                />
+                            )}
+                        </SettingsField>
 
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button variant="secondary" onClick={closeModal}>
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
+                        <p className="text-muted-foreground text-xs">Account: {userEmail}</p>
 
-                                <Button variant="destructive" disabled={processing} asChild>
-                                    <button type="submit">Delete account</button>
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="ghost" disabled={processing} onClick={closeDialog}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                disabled={processing || !data.password || typedConfirmation !== 'DELETE' || Boolean(blockedReason)}
+                            >
+                                {processing && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+                                Delete account
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }

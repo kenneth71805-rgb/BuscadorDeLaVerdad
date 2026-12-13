@@ -1,66 +1,70 @@
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { type NavItem } from '@/types';
+import WorkspacePageHeading from '@/components/workspace-page-heading';
 import { Link } from '@inertiajs/react';
+import { Settings2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { SettingsSectionId } from '@/pages/settings/types';
 
-const sidebarNavItems: NavItem[] = [
+const sidebarNavItems: { title: string; url: string; id: SettingsSectionId }[] = [
     {
         title: 'Profile',
         url: '/settings/profile',
-        icon: null,
+        id: 'profile',
     },
     {
         title: 'Password',
         url: '/settings/password',
-        icon: null,
+        id: 'password',
     },
     {
         title: 'Security',
         url: '/settings/security',
-        icon: null,
+        id: 'security',
     },
     {
         title: 'Appearance',
         url: '/settings/appearance',
-        icon: null,
+        id: 'appearance',
     },
 ];
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-    const currentPath = window.location.pathname;
-
+export default function SettingsLayout({ children, activeSection }: { children: ReactNode; activeSection: SettingsSectionId }) {
     return (
-        <div className="px-4 py-6">
-            <Heading title="Settings" description="Manage your profile and account settings" />
+        <div className="space-y-6 p-4 sm:p-6">
+            <WorkspacePageHeading
+                eyebrow="Account"
+                title="Settings"
+                description="Manage your profile and account settings."
+                icon={Settings2}
+                compact
+            />
 
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
+            <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:gap-10">
+                <aside className="w-full min-w-0 lg:w-48 lg:shrink-0">
+                    <nav
+                        aria-label="Settings sections"
+                        className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+                    >
                         {sidebarNavItems.map((item) => (
-                            <Button
+                            <Link
                                 key={item.url}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': currentPath === item.url,
-                                })}
+                                href={item.url}
+                                prefetch
+                                aria-current={activeSection === item.id ? 'page' : undefined}
+                                className={cn(
+                                    'focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden motion-reduce:transition-none lg:w-full',
+                                    activeSection === item.id
+                                        ? 'bg-secondary text-secondary-foreground'
+                                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                )}
                             >
-                                <Link href={item.url} prefetch>
-                                    {item.title}
-                                </Link>
-                            </Button>
+                                {item.title}
+                            </Link>
                         ))}
                     </nav>
                 </aside>
 
-                <Separator className="my-6 md:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">{children}</section>
-                </div>
+                <div className="min-w-0 w-full max-w-[42rem] flex-1">{children}</div>
             </div>
         </div>
     );
