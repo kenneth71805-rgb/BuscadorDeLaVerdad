@@ -5,10 +5,11 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { useAppearance } from '@/hooks/use-appearance';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowUp, ChevronDown, Menu, Moon, Search, Sun, X } from 'lucide-react';
-import { FormEventHandler, MouseEvent, PropsWithChildren, useEffect, useRef, useState } from 'react';
+import { ArrowUp, ChevronDown, Menu, Monitor, Moon, Pause, Play, Search, Sun, X } from 'lucide-react';
+import { CSSProperties, FormEventHandler, MouseEvent, PropsWithChildren, useEffect, useRef, useState } from 'react';
 
 export type NavCategory = { name: string; slug: string };
+export type TickerItem = { label: string; title: string; href: string };
 
 export type Card = {
     title: string;
@@ -64,7 +65,7 @@ export function formatDate(iso: string | null): string {
     return iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 }
 
-export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav: NavCategory[] }>) {
+export default function PublicLayout({ nav, ticker = [], children }: PropsWithChildren<{ nav: NavCategory[]; ticker?: TickerItem[] }>) {
     const page = usePage<SharedData>();
     const initialQuery = new URLSearchParams(page.url.split('?')[1] ?? '').get('q') ?? '';
     const [q, setQ] = useState(initialQuery);
@@ -77,8 +78,18 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
     const [showTransitionOverlay, setShowTransitionOverlay] = useState(false);
     const [showTransitionLogo, setShowTransitionLogo] = useState(false);
     const [showBackToTop, setShowBackToTop] = useState(false);
+    const [showCompactNav, setShowCompactNav] = useState(false);
+    const [tickerPaused, setTickerPaused] = useState(false);
+    const [scrollProgress, setScrollProgress] = useState(0);
+    const [logoAnimated, setLogoAnimated] = useState(() => {
+        try {
+            return sessionStorage.getItem('los-suenos-logo') === 'seen';
+        } catch {
+            return false;
+        }
+    });
     const transitionTimers = useRef<number[]>([]);
-    const { updateAppearance } = useAppearance();
+    const { appearance, updateAppearance } = useAppearance();
     const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
     const { assistant } = page.props;
     const currentPath = page.url.split('?')[0];
@@ -144,10 +155,48 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
     }, []);
 
     useEffect(() => {
-        const syncScroll = () => setShowBackToTop(window.scrollY > 600);
+        const syncScroll = () => {
+            setShowBackToTop(window.scrollY > 600);
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            setScrollProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+        };
         syncScroll();
         window.addEventListener('scroll', syncScroll, { passive: true });
         return () => window.removeEventListener('scroll', syncScroll);
+    }, []);
+
+    useEffect(() => {
+        const syncNav = () => setShowCompactNav(window.scrollY > 96);
+        syncNav();
+        window.addEventListener('scroll', syncNav, { passive: true });
+        return () => window.removeEventListener('scroll', syncNav);
+    }, []);
+
+    useEffect(() => {
+        if (!logoAnimated) {
+            try {
+                sessionStorage.setItem('los-suenos-logo', 'seen');
+            } catch {
+                // Storage may be unavailable in privacy modes.
+            }
+        }
+    }, [logoAnimated]);
+
+    useEffect(() => {
+        const syncDisclosure = (details: HTMLDetailsElement) => {
+            const summary = details.querySelector<HTMLElement>('summary');
+            summary?.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+        };
+        const detailsElements = Array.from(document.querySelectorAll<HTMLDetailsElement>('nav details'));
+        detailsElements.forEach((details) => {
+            syncDisclosure(details);
+            details.addEventListener('toggle', () => syncDisclosure(details));
+        });
+        return () => {
+            detailsElements.forEach((details) => {
+                details.removeEventListener('toggle', () => syncDisclosure(details));
+            });
+        };
     }, []);
 
     useEffect(() => {
@@ -157,6 +206,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
             }
             document.querySelectorAll<HTMLDetailsElement>('nav details[open]').forEach((details) => {
                 details.open = false;
+                details.querySelector<HTMLElement>('summary')?.focus();
             });
         };
         const closeSectionsOutside = (event: MouseEvent) => {
@@ -173,10 +223,6 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
             document.removeEventListener('mousedown', closeSectionsOutside);
         };
     }, []);
-
-    const toggleGuestTheme = () => {
-        updateAppearance(isDark ? 'light' : 'dark');
-    };
 
     const completeGuestTransition = () => {
         transitionTimers.current.forEach(window.clearTimeout);
@@ -254,7 +300,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
     };
 
     const navigationLinkClass = (href: string) =>
-        `block shrink-0 border-b-2 px-3 py-2.5 font-sans text-[0.78rem] font-medium whitespace-nowrap transition-[border-color,color] duration-200 ${
+        `motion-link relative block shrink-0 border-b-2 px-3 py-2.5 font-sans text-sm font-medium whitespace-nowrap transition-[border-color,color] duration-200 ${
             currentPath === href ? 'border-forest text-forest' : 'border-transparent text-ink-soft hover:border-brass/60 hover:text-forest'
         }`;
 
@@ -306,7 +352,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                         aria-expanded={showSuggestions}
                         aria-controls={`${id}-suggestions`}
                         placeholder="Search stories"
-                        className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-xs outline-none"
+                        className="text-ink placeholder:text-ink-soft/70 min-w-0 flex-1 bg-transparent py-2.5 pr-1 pl-4 font-sans text-sm outline-none"
                     />
                     {q && (
                         <button
@@ -389,37 +435,94 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                     homeTransition ? 'opacity-0 transition-opacity duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]' : 'opacity-100 transition-none'
                 }`}
             >
-                <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
-                    Skip to content
+                <a href="#main" className="text-forest sr-only focus:not-sr-only focus:absolute focus:z-[120] focus:bg-white focus:px-4 focus:py-3">
+                    Skip to main content
                 </a>
 
                 <header className="border-paper-edge border-b bg-white">
                     <div className="border-paper-edge/80 bg-paper/70 border-b">
-                        <div className="text-ink-soft mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 font-sans text-[0.62rem] tracking-wide sm:px-6 sm:text-[0.68rem] lg:px-8">
+                        <div className="text-ink-soft mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 font-sans text-sm tracking-wide sm:px-6 lg:px-8">
                             <span className="truncate">Kolehiyo ng Lungsod ng Dasmariñas</span>
                             <div className="flex items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={toggleGuestTheme}
-                                    aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                                    title={isDark ? 'Light mode' : 'Dark mode'}
-                                    className="border-paper-edge text-forest focus-visible:outline-forest bg-paper/60 flex size-8 items-center justify-center rounded-full border transition-[background-color,color,transform] duration-300 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
-                                >
-                                    {isDark ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
-                                </button>
+                                <details className="group relative">
+                                    <summary
+                                        aria-label="Theme preference"
+                                        className="border-paper-edge text-forest focus-visible:outline-forest bg-paper/60 flex size-10 cursor-pointer list-none items-center justify-center rounded-full border transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden"
+                                    >
+                                        {appearance === 'system' ? <Monitor aria-hidden="true" className="size-4" /> : appearance === 'dark' ? <Moon aria-hidden="true" className="size-4" /> : <Sun aria-hidden="true" className="size-4" />}
+                                    </summary>
+                                    <div className="border-paper-edge absolute right-0 z-50 mt-2 w-36 rounded-lg border bg-white p-1.5 font-sans text-sm shadow-lg">
+                                        {(['light', 'dark', 'system'] as const).map((mode) => (
+                                            <button
+                                                key={mode}
+                                                type="button"
+                                                aria-pressed={appearance === mode}
+                                                onClick={() => updateAppearance(mode)}
+                                                className={`flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left capitalize ${
+                                                    appearance === mode ? 'bg-paper text-forest font-semibold' : 'text-ink hover:bg-paper'
+                                                }`}
+                                            >
+                                                {mode === 'light' ? <Sun aria-hidden="true" className="size-4" /> : mode === 'dark' ? <Moon aria-hidden="true" className="size-4" /> : <Monitor aria-hidden="true" className="size-4" />}
+                                                {mode}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </details>
                                 <Link
-                                    href="/login"
-                                    className="text-forest decoration-paper-edge hover:decoration-forest focus-visible:outline-forest shrink-0 font-semibold underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    href={page.props.auth?.user ? '/dashboard' : '/login'}
+                                    className="text-forest decoration-paper-edge hover:decoration-forest focus-visible:outline-forest shrink-0 text-sm font-semibold underline underline-offset-4 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                                 >
-                                    Staff login
+                                    {page.props.auth?.user ? 'Dashboard' : 'Staff login'}
                                 </Link>
                             </div>
                         </div>
                     </div>
 
-                    <div className="mx-auto flex max-w-7xl justify-center px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+                    {ticker.length >= 3 && (
+                        <div
+                            className="bg-forest-deep text-white"
+                            onMouseEnter={() => setTickerPaused(true)}
+                            onMouseLeave={() => setTickerPaused(false)}
+                            onFocus={() => setTickerPaused(true)}
+                            onBlur={() => setTickerPaused(false)}
+                        >
+                            <div className="mx-auto flex max-w-7xl items-center overflow-hidden px-4 sm:px-6 lg:px-8">
+                                <span className="bg-brass text-forest-deep relative z-10 shrink-0 px-3 py-2 font-sans text-xs font-bold uppercase">Latest</span>
+                                <div className="min-w-0 flex-1 overflow-hidden" aria-live="off">
+                                    <div className={`ticker-track font-sans text-sm ${tickerPaused ? 'ticker-paused' : ''}`}>
+                                        {[...ticker, ...ticker].map((item, index) => (
+                                            <Link
+                                                key={`${item.href}-${index}`}
+                                                href={item.href}
+                                                className="mx-5 inline-flex shrink-0 items-center gap-2 whitespace-nowrap py-2"
+                                                tabIndex={index >= ticker.length ? -1 : 0}
+                                            >
+                                                <span className="text-gold text-xs font-semibold uppercase">{item.label}</span>
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setTickerPaused((paused) => !paused)}
+                                    aria-label={tickerPaused ? 'Play news ticker' : 'Pause news ticker'}
+                                    aria-pressed={tickerPaused}
+                                    className="ml-2 flex size-9 shrink-0 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                >
+                                    {tickerPaused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="relative mx-auto flex max-w-7xl justify-center px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
                         <Link href="/" className="text-forest group flex items-center gap-3">
-                            <BrandMark className="h-10 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-3 sm:h-12" />
+                            <BrandMark
+                                className={`h-10 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-3 sm:h-12 ${
+                                    !logoAnimated ? 'logo-session-mark' : ''
+                                }`}
+                            />
                             <span className="flex flex-col items-start">
                                 <span className="font-display text-3xl leading-none font-semibold tracking-tight sm:text-4xl">Los Sueños</span>
                                 <span className="text-brass-text mt-1.5 font-sans text-[0.55rem] font-semibold tracking-[0.2em] uppercase sm:text-[0.62rem] sm:tracking-[0.27em]">
@@ -427,10 +530,27 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                 </span>
                             </span>
                         </Link>
+                        <time
+                            dateTime={new Date().toISOString()}
+                            className="text-ink-soft absolute right-8 hidden self-end font-sans text-sm md:block"
+                        >
+                            {new Date().toLocaleDateString('en-PH', {
+                                weekday: 'long',
+                                month: 'long',
+                                day: 'numeric',
+                                year: 'numeric',
+                                timeZone: 'Asia/Manila',
+                            })}
+                        </time>
                     </div>
                 </header>
 
                 <nav aria-label="Primary" className="border-paper-edge sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+                    <div
+                        aria-hidden="true"
+                        className="scroll-progress bg-gold absolute inset-x-0 bottom-0 h-0.5"
+                        style={{ '--scroll-progress': scrollProgress } as CSSProperties}
+                    />
                     <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:hidden lg:px-8">
                         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                             <SheetTrigger asChild>
@@ -532,10 +652,10 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                     <p className="text-ink-soft font-sans text-xs">Kolehiyo ng Lungsod ng Dasmariñas</p>
                                     <SheetClose asChild>
                                         <Link
-                                            href="/login"
+                                            href={page.props.auth?.user ? '/dashboard' : '/login'}
                                             className="text-forest focus-visible:outline-forest mt-2 inline-flex rounded-sm font-sans text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
                                         >
-                                            Staff login
+                                            {page.props.auth?.user ? 'Dashboard' : 'Staff login'}
                                         </Link>
                                     </SheetClose>
                                 </div>
@@ -545,6 +665,16 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                     </div>
 
                     <div className="mx-auto hidden max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 lg:flex lg:px-8">
+                        <Link
+                            href="/"
+                            aria-label="Los Sueños home"
+                            className={`text-forest shrink-0 overflow-hidden transition-[width,opacity,transform] duration-200 ${
+                                showCompactNav ? 'w-8 translate-x-0 opacity-100' : 'w-0 -translate-x-2 opacity-0'
+                            }`}
+                            tabIndex={showCompactNav ? 0 : -1}
+                        >
+                            <BrandMark className="h-8 w-8" />
+                        </Link>
                         <ul className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                             <li>
                                 <Link href="/" aria-current={currentPath === '/' ? 'page' : undefined} className={navigationLinkClass('/')}>
@@ -554,7 +684,8 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                             <li className="relative">
                                 <details className="group">
                                     <summary
-                                        className={`focus-visible:outline-forest flex cursor-pointer list-none items-center gap-1 border-b-2 px-3 py-2.5 font-sans text-[0.78rem] font-medium whitespace-nowrap transition-[border-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden ${
+                                        aria-haspopup="menu"
+                                        className={`focus-visible:outline-forest flex cursor-pointer list-none items-center gap-1 border-b-2 px-3 py-2.5 font-sans text-sm font-medium whitespace-nowrap transition-[border-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden ${
                                             nav.some(
                                                 (category) => currentPath === `/${category.slug}` || currentPath.startsWith(`/${category.slug}/`),
                                             )
@@ -655,8 +786,22 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                         type="button"
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                         aria-label="Back to top"
-                        className="bg-forest focus-visible:outline-forest fixed right-4 bottom-20 z-40 flex size-11 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none sm:right-6"
+                        className="bg-forest focus-visible:outline-forest fixed right-4 bottom-24 z-40 flex size-12 items-center justify-center rounded-full text-white shadow-lg transition-[transform,opacity] hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none sm:right-6"
                     >
+                        <svg aria-hidden="true" viewBox="0 0 48 48" className="absolute inset-0 size-12 -rotate-90">
+                            <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+                            <circle
+                                cx="24"
+                                cy="24"
+                                r="22"
+                                fill="none"
+                                stroke="#e3b95a"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeDasharray="138.23"
+                                strokeDashoffset={138.23 * (1 - scrollProgress)}
+                            />
+                        </svg>
                         <ArrowUp aria-hidden="true" className="size-5" />
                     </button>
                 )}
@@ -668,58 +813,36 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                 <BrandMark className="h-12 w-auto" />
                                 <span className="flex flex-col">
                                     <span className="font-display text-2xl leading-none">Los Sueños</span>
-                                    <span className="mt-1.5 font-sans text-[0.58rem] font-semibold tracking-[0.22em] text-white/65 uppercase">
-                                        Buscador De La Verdad
-                                    </span>
                                 </span>
                             </Link>
-                            <p className="mt-5 max-w-md font-serif text-sm leading-6 text-white/65">
-                                Official student publication of Kolehiyo ng Lungsod ng Dasmariñas.
-                            </p>
+                            <p className="mt-5 max-w-md font-serif text-sm leading-6 text-white/80">Buscador de la Verdad</p>
                         </div>
                         <nav aria-label="Publication links">
-                            <p className="font-sans text-[0.62rem] font-semibold tracking-[0.16em] text-white/50 uppercase">Publication</p>
-                            <ul className="mt-4 space-y-3 font-sans text-sm">
-                                <li>
-                                    <Link href="/" className="text-white/75 hover:text-white">
-                                        Home
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link href="/about" className="text-white/75 hover:text-white">
-                                        About
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link href="/contact" className="text-white/75 hover:text-white">
-                                        Contact
-                                    </Link>
-                                </li>
+                            <p className="font-sans text-xs font-semibold tracking-[0.16em] text-white/75 uppercase">Publication</p>
+                            <ul className="mt-4 grid gap-x-5 gap-y-3 font-sans text-sm sm:grid-cols-2 md:grid-cols-1">
+                                <li><Link href="/" className="text-white/85 hover:text-white">Home</Link></li>
+                                <li><Link href="/about" className="text-white/85 hover:text-white">About</Link></li>
+                                <li><Link href="/contact" className="text-white/85 hover:text-white">Contact</Link></li>
+                                <li><Link href="/events" className="text-white/85 hover:text-white">Events</Link></li>
+                                <li><Link href="/issues" className="text-white/85 hover:text-white">Issues</Link></li>
+                                <li><Link href="/archives" className="text-white/85 hover:text-white">Archives</Link></li>
+                                <li><Link href="/galleries" className="text-white/85 hover:text-white">Photo galleries</Link></li>
                             </ul>
                         </nav>
-                        <nav aria-label="Archive links">
-                            <p className="font-sans text-[0.62rem] font-semibold tracking-[0.16em] text-white/50 uppercase">Explore</p>
-                            <ul className="mt-4 space-y-3 font-sans text-sm">
-                                <li>
-                                    <Link href="/archives" className="text-white/75 hover:text-white">
-                                        Archives
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link href="/issues" className="text-white/75 hover:text-white">
-                                        Issues
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link href="/galleries" className="text-white/75 hover:text-white">
-                                        Photo galleries
-                                    </Link>
-                                </li>
+                        <nav aria-label="Section links">
+                            <p className="font-sans text-xs font-semibold tracking-[0.16em] text-white/75 uppercase">Sections</p>
+                            <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 font-sans text-sm">
+                                {nav.map((category) => (
+                                    <li key={category.slug}>
+                                        <Link href={`/${category.slug}`} className="text-white/85 hover:text-white">{category.name}</Link>
+                                    </li>
+                                ))}
+                                {nav.length === 0 && <li><Link href="/archives" className="text-white/85 hover:text-white">Archives</Link></li>}
                             </ul>
                         </nav>
                     </div>
                     <div className="border-t border-white/10">
-                        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 font-sans text-xs text-white/55 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-8">
+                        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 font-sans text-sm text-white/75 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-8">
                             <p>© {new Date().getFullYear()} Los Sueños</p>
                             <nav aria-label="Legal" className="md:justify-self-center">
                                 <ul className="flex flex-wrap gap-x-5 gap-y-2">
@@ -731,7 +854,7 @@ export default function PublicLayout({ nav, children }: PropsWithChildren<{ nav:
                                     </li>
                                 </ul>
                             </nav>
-                            <p className="md:justify-self-end md:text-right">Official student publication · Kolehiyo ng Lungsod ng Dasmariñas</p>
+                            <p className="md:justify-self-end md:text-right">Kolehiyo ng Lungsod ng Dasmariñas</p>
                         </div>
                     </div>
                 </footer>

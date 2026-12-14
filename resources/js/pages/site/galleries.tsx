@@ -1,93 +1,150 @@
+import Reveal from '@/components/reveal';
 import PublicLayout, { NavCategory, formatDate } from '@/components/public-layout';
-import { PublicEmptyState, PublicPageIntro } from '@/components/public-page-chrome';
 import PublicPagination from '@/components/public-pagination';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { formatPhotoCount, getCollectionLayout } from '@/lib/galleries';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowUpRight, Camera, Images } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
-type G = { title: string; description: string | null; url: string; count: number; cover: { url: string; alt: string }; published_at: string | null };
-type Props = { nav: NavCategory[]; galleries: { data: G[]; links: { url: string | null; label: string; active: boolean }[] } };
-export default function Galleries({ nav, galleries }: Props) {
+type GalleryCollection = {
+    title: string;
+    description: string | null;
+    url: string;
+    count: number;
+    cover: { url: string; alt: string } | null;
+    published_at: string | null;
+};
+type GalleriesIndexProps = {
+    nav: NavCategory[];
+    galleries: {
+        data: GalleryCollection[];
+        links: { url: string | null; label: string; active: boolean }[];
+        from: number | null;
+        to: number | null;
+        total: number;
+    };
+};
+
+export default function Galleries({ nav, galleries }: GalleriesIndexProps) {
+    const layout = getCollectionLayout(galleries.data.length);
+    const reducedMotion = useReducedMotion();
+    const gridClass =
+        layout === 'feature'
+            ? ''
+            : layout === 'two'
+              ? 'sm:grid-cols-2'
+              : layout === 'three'
+                ? 'sm:grid-cols-2 lg:grid-cols-3'
+                : 'sm:grid-cols-2 lg:grid-cols-3';
+
     return (
         <PublicLayout nav={nav}>
-            <Head title="Photo galleries" />
-            <PublicPageIntro
-                eyebrow="The visual archive"
-                title="Photo galleries"
-                description="Moments from campus life, captured by the Los Sueños newsroom. Browse curated photo collections—not written stories."
-                icon={Camera}
-            />
-            {galleries.data.length === 0 ? (
-                <PublicEmptyState
-                    icon={Images}
-                    title="The photo archive is taking shape"
-                    description="Published photo collections will appear here."
-                />
+            <Head title="Photo galleries">
+                <meta name="description" content="Browse photo collections published by Los Sueños." />
+                <link rel="canonical" href="/galleries" />
+            </Head>
+
+            <header className="border-paper-edge border-t border-b py-8 sm:py-10">
+                <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">The visual archive</p>
+                <h1
+                    className="font-display text-forest mt-3 text-[clamp(2.25rem,5vw,4rem)] leading-[0.98] font-semibold"
+                    style={{ animation: reducedMotion ? 'none' : 'contact-title-enter 600ms var(--ease-quint) 60ms 1 both' }}
+                >
+                    Photo galleries
+                </h1>
+                <p className="text-ink-soft mt-5 max-w-2xl font-serif text-[clamp(1.125rem,2vw,1.25rem)] leading-8">
+                    Moments from campus life, captured and curated by the Los Sueños newsroom.
+                </p>
+                <span aria-hidden="true" className="bg-gold mt-6 block h-0.5 w-20 origin-left" />
+            </header>
+
+            {layout === 'empty' ? (
+                <p className="text-ink-soft border-paper-edge my-12 border-y py-10 text-center font-sans text-sm">
+                    No galleries have been published yet.
+                </p>
             ) : (
-                <>
-                    <div className="border-forest mt-10 flex items-end justify-between gap-4 border-t-2 pt-5">
-                        <div className="flex items-center gap-3">
-                            <span aria-hidden="true" className="bg-forest h-10 w-1 rounded-full" />
-                            <div>
-                                <p className="text-brass-text font-sans text-[0.62rem] font-semibold tracking-[0.15em] uppercase">
-                                    Explore the archive
-                                </p>
-                                <h2 className="font-display text-forest mt-1 text-3xl font-semibold">Latest collections</h2>
+                <section className="mt-10" aria-labelledby="latest-galleries">
+                    <Reveal>
+                        <div className="border-paper-edge flex items-end justify-between border-t pt-5">
+                            <div className="flex items-end gap-3">
+                                <span aria-hidden="true" className="text-brass-text font-display text-2xl leading-none">01</span>
+                                <div>
+                                    <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">Explore the archive</p>
+                                    <h2 id="latest-galleries" className="font-display text-forest mt-1 text-[clamp(1.875rem,4vw,2.5rem)] leading-tight">Latest collections</h2>
+                                </div>
                             </div>
                         </div>
-                        <p className="text-ink-soft hidden text-sm sm:block">Select a collection to view its photos.</p>
-                    </div>
-                    <ul className={`mt-6 grid gap-5 ${galleries.data.length === 1 ? 'md:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-                        {galleries.data.map((g, index) => (
-                            <li key={g.url} className={galleries.data.length === 1 ? 'md:max-w-[52rem]' : ''}>
-                                <Link
-                                    href={g.url}
-                                    className="group border-paper-edge focus-visible:ring-forest hover:border-forest/30 block h-full overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_26px_52px_-30px_rgba(20,83,45,0.38)] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none"
-                                >
-                                    <div className="bg-paper-edge relative overflow-hidden">
-                                        <img
-                                            src={g.cover.url}
-                                            alt={g.cover.alt}
-                                            loading="lazy"
-                                            className={`${galleries.data.length === 1 ? 'aspect-[16/8]' : 'aspect-[4/3]'} h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transition-none`}
-                                        />
-                                        <div
-                                            aria-hidden="true"
-                                            className="from-forest-deep/35 absolute inset-0 bg-gradient-to-t via-transparent to-transparent"
-                                        />
-                                        <span className="bg-forest-deep/75 absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3.5 py-2 font-sans text-xs font-bold text-white shadow-lg backdrop-blur-md">
-                                            <Images aria-hidden="true" className="size-3.5" />
-                                            {g.count} {g.count === 1 ? 'photo' : 'photos'}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-start justify-between gap-5 p-5 sm:p-6">
-                                        <div className="min-w-0">
-                                            <p className="text-brass-text font-sans text-[0.62rem] font-bold tracking-[0.12em] uppercase">
-                                                Collection {String(index + 1).padStart(2, '0')}
-                                            </p>
-                                            <h3 className="font-display text-ink group-hover:text-forest mt-2 text-2xl leading-[1.08] font-semibold transition-colors">
-                                                {g.title}
-                                            </h3>
-                                            {g.description && <p className="text-ink-soft mt-2 line-clamp-2 text-sm leading-6">{g.description}</p>}
-                                            {g.published_at && (
-                                                <p className="text-ink-soft border-paper-edge mt-4 border-t pt-3 font-sans text-[0.68rem]">
-                                                    Published {formatDate(g.published_at)}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <span
-                                            aria-hidden="true"
-                                            className="border-paper-edge text-forest group-hover:border-forest group-hover:bg-forest mt-1 flex size-11 shrink-0 items-center justify-center rounded-full border transition-[background-color,color,transform] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none"
-                                        >
-                                            <ArrowUpRight className="size-4" />
-                                        </span>
-                                    </div>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </>
+                    </Reveal>
+
+                    {layout === 'feature' ? (
+                        <Reveal className="mt-6">
+                            <CollectionCard collection={galleries.data[0]} feature />
+                        </Reveal>
+                    ) : (
+                        <ul className={`mt-6 grid gap-6 ${gridClass}`}>
+                            {galleries.data.map((collection, index) => (
+                                <Reveal key={collection.url} as="li" delay={Math.min(index * 60, 400)}>
+                                    <CollectionCard collection={collection} />
+                                </Reveal>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             )}
-            {galleries.data.length > 0 && <PublicPagination links={galleries.links} />}
+
+            {galleries.data.length > 0 && galleries.links.length > 3 && (
+                <PublicPagination
+                    links={galleries.links}
+                    summary={
+                        galleries.from && galleries.to
+                            ? `Showing ${galleries.from}–${galleries.to} of ${galleries.total}`
+                            : undefined
+                    }
+                />
+            )}
         </PublicLayout>
+    );
+}
+
+function CollectionCard({ collection, feature = false }: { collection: GalleryCollection; feature?: boolean }) {
+    return (
+        <Link
+            href={collection.url}
+            className={`group grid min-h-11 items-stretch gap-6 ${feature ? 'md:grid-cols-[3fr_2fr]' : ''}`}
+        >
+            <div className="bg-paper-edge border-paper-edge overflow-hidden rounded-lg border">
+                {collection.cover ? (
+                    <img
+                        src={collection.cover.url}
+                        alt={collection.cover.alt}
+                        width={1200}
+                        height={900}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[4/3] h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                    />
+                ) : (
+                    <div className="bg-paper text-forest font-display flex aspect-[4/3] items-center justify-center px-5 text-center text-2xl">
+                        {collection.title}
+                    </div>
+                )}
+            </div>
+            <div className={`${feature ? 'md:self-center' : 'border-paper-edge mt-4 border-b pb-4'}`}>
+                <h3 className="font-display text-forest text-[clamp(1.5rem,3vw,2.25rem)] leading-tight">
+                    <span className="decoration-forest/30 underline decoration-2 underline-offset-4">{collection.title}</span>
+                </h3>
+                {collection.description && <p className="text-ink-soft mt-3 max-w-xl line-clamp-3 font-serif text-base leading-7">{collection.description}</p>}
+                <p className="text-ink-soft mt-4 font-sans text-sm">{formatPhotoCount(collection.count)}</p>
+                {collection.published_at && (
+                    <time dateTime={collection.published_at} className="text-ink-soft mt-1 block font-sans text-sm">
+                        {formatDate(collection.published_at)}
+                    </time>
+                )}
+                <span className="text-forest mt-5 inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold">
+                    Open gallery
+                    <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-240 group-hover:translate-x-1" />
+                </span>
+            </div>
+        </Link>
     );
 }

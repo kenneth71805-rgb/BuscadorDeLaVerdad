@@ -7,12 +7,12 @@ type PaginationLink = {
     active: boolean;
 };
 
-export default function PublicPagination({ links, summary }: { links: PaginationLink[]; summary?: string }) {
+export default function PublicPagination({ links, summary, ariaLabel = 'Pagination' }: { links: PaginationLink[]; summary?: string; ariaLabel?: string }) {
     const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
     const visibleLinks = links.filter((link) => link.url || link.label.includes('Previous') || link.label.includes('Next'));
 
     return (
-        <nav aria-label="Pagination" className="mt-12 flex flex-col items-center gap-4">
+        <nav aria-label={ariaLabel} className="mt-12 flex flex-col items-center gap-4">
             {summary && <p className="text-ink-soft font-sans text-sm">{summary}</p>}
             <div className="flex items-center justify-center gap-2">
                 {visibleLinks.map((link) => {

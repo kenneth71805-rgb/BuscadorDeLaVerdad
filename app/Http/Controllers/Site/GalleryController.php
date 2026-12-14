@@ -16,15 +16,28 @@ class GalleryController extends Controller
         $galleries = Gallery::onPublicSite()
             ->with(['items' => fn ($q) => $q->where('media.is_public', true)])
             ->latest('published_at')->paginate(12)
-            ->through(fn (Gallery $g) => [
-                'title' => $g->title, 'description' => $g->description, 'url' => route('site.gallery', $g->slug, false),
-                'count' => $g->items->count(),
-                'cover' => ['url' => $g->items->first()->url('medium'), 'alt' => $g->items->first()->alt],
-                'published_at' => $g->published_at?->toIso8601String(),
-            ]);
+            ->through(function (Gallery $g): array {
+                $cover = $g->items->first();
+
+                return [
+                    'title' => $g->title, 'description' => $g->description, 'url' => route('site.gallery', $g->slug, false),
+                    'count' => $g->items->count(),
+                    'cover' => $cover ? ['url' => $cover->url('medium'), 'alt' => $cover->alt] : null,
+                    'published_at' => $g->published_at?->toIso8601String(),
+                ];
+            });
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => 'Photo galleries',
+        ];
 
         return Inertia::render('site/galleries', [
-            'meta' => Seo::page('Photo galleries', 'Browse published photo collections from Los Sueños.', Seo::paged('/galleries')),
+            'meta' => Seo::page('Photo galleries', 'Browse published photo collections from Los Sueños.', '/galleries', [
+                'canonical' => Seo::paged('/galleries'),
+                'jsonld' => $jsonLd,
+            ]),
             'nav' => PublicData::nav(),
             'galleries' => $galleries,
         ]);
@@ -42,8 +55,28 @@ class GalleryController extends Controller
 
         abort_if($photos->isEmpty(), 404);
 
+        $imageObjects = $photos->take(20)->map(fn (array $photo): array => [
+            '@type' => 'ImageObject',
+            'contentUrl' => url($photo['url']),
+            'name' => $photo['alt'] ?: "{$gallery->title} photograph",
+            'caption' => $photo['caption'] ?: null,
+            'creditText' => $photo['credit_attribution'] ?: null,
+        ])->filter(fn (array $photo) => array_filter($photo, fn ($value) => $value !== null))->values()->all();
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'ImageGallery',
+            'name' => $gallery->title,
+            'associatedMedia' => $imageObjects,
+        ];
+        if ($gallery->description) {
+            $jsonLd['description'] = $gallery->description;
+        }
+
         return Inertia::render('site/gallery', [
-            'meta' => Seo::page($gallery->title, $gallery->description ?: "Photos: {$gallery->title}", route('site.gallery', $gallery->slug, false), ['image' => url($photos->first()['url'])]),
+            'meta' => Seo::page($gallery->title, $gallery->description ?: "Photos: {$gallery->title}", route('site.gallery', $gallery->slug, false), [
+                'image' => url($photos->first()['url']),
+                'jsonld' => $jsonLd,
+            ]),
             'nav' => PublicData::nav(),
             'gallery' => ['title' => $gallery->title, 'description' => $gallery->description, 'published_at' => $gallery->published_at?->toIso8601String()],
             'photos' => $photos,

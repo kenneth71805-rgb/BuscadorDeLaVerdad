@@ -53,10 +53,12 @@ class HomeController extends Controller
             'galleries' => Gallery::onPublicSite()->with(['items' => fn ($q) => $q->where('media.is_public', true)])
                 ->latest('published_at')->limit(3)->get()->map(fn (Gallery $g) => [
                     'title' => $g->title, 'url' => route('site.gallery', $g->slug, false),
-                    'cover' => ['url' => $g->items->first()->url('medium'), 'alt' => $g->items->first()->alt],
+                    'cover' => $g->items->first()
+                        ? ['url' => $g->items->first()->url('medium'), 'alt' => $g->items->first()->alt]
+                        : null,
                 ]),
             'events' => CalendarEvent::with('category:id,name')->whereNull('archived_at')->where('is_public', true)->where('starts_at', '>=', now()->startOfDay())
-                ->orderBy('starts_at')->limit(3)->get()->map(fn (CalendarEvent $e) => EventController::card($e)),
+                ->orderBy('starts_at')->limit(5)->get()->map(fn (CalendarEvent $e) => EventController::card($e)),
             'issues' => Issue::publicOnly()->with('cover')->latest('issue_date')->limit(4)->get()
                 ->map(fn (Issue $i) => IssueController::card($i)),
         ]);

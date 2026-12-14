@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Issue;
+use App\Support\IssuePresentation;
 use App\Support\PublicData;
 use App\Support\Seo;
 use Illuminate\Http\Request;
@@ -16,28 +17,67 @@ class IssueController extends Controller
 {
     public function index()
     {
+        $issues = Issue::publicOnly()->with('cover')->latest('issue_date')->paginate(12)
+            ->through(fn (Issue $i) => self::card($i));
+        $firstCover = $issues->getCollection()->first()['cover']['url'] ?? null;
+
         return Inertia::render('site/issues', [
-            'meta' => Seo::page('Issues', 'Explore and download complete editions of Los Sueños as PDF or image files.', Seo::paged('/issues')),
+            'meta' => Seo::page('Issues', 'Explore and download complete editions of Los Sueños as PDF or image files.', Seo::paged('/issues'), [
+                'image' => $firstCover ? url($firstCover) : null,
+            ]),
             'nav' => PublicData::nav(),
-            'issues' => Issue::publicOnly()->with('cover')->latest('issue_date')->paginate(12)->through(fn (Issue $i) => self::card($i)),
+            'issues' => $issues,
         ]);
     }
 
     public function show(string $slug)
     {
         $issue = Issue::publicOnly()->with('cover')->where('slug', $slug)->firstOrFail();
+        $publishedIssues = Issue::publicOnly()->with('cover')->orderByDesc('issue_date')->orderByDesc('id')->get();
+        $currentIndex = $publishedIssues->search(fn (Issue $item) => $item->id === $issue->id);
+        $previous = $currentIndex !== false ? $publishedIssues->get($currentIndex + 1) : null;
+        $next = $currentIndex !== false ? $publishedIssues->get($currentIndex - 1) : null;
+        $more = $publishedIssues->filter(fn (Issue $item) => $item->id !== $issue->id)->take(3);
+        $card = self::card($issue, false);
+        $fileSize = $issue->pdf_bytes ?? $issue->image_bytes;
+        $coverImage = $card['cover']['url'] ?? null;
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'PublicationIssue',
+            'name' => $issue->title,
+            'datePublished' => $issue->issue_date->toDateString(),
+            'isPartOf' => [
+                '@type' => 'Periodical',
+                'name' => 'Los Sueños',
+                'publisher' => [
+                    '@type' => 'Organization',
+                    'name' => 'Los Sueños',
+                ],
+            ],
+        ];
+        if ($issue->description) {
+            $jsonLd['description'] = $issue->description;
+        }
+        if ($coverImage) {
+            $jsonLd['image'] = url($coverImage);
+        }
 
         return Inertia::render('site/issue', [
             'meta' => Seo::page($issue->title, $issue->description ?: "Issue: {$issue->title}", route('site.issue', $issue->slug, false), [
-                'image' => $issue->cover && $issue->cover->is_public
-                    ? url($issue->cover->url('large'))
-                    : ($issue->image_path ? url(route('site.issue.image', $issue->slug, false)) : null),
+                'type' => 'article',
+                'image' => $coverImage ? url($coverImage) : null,
+                'jsonld' => $jsonLd,
             ]),
             'nav' => PublicData::nav(),
-            'issue' => self::card($issue, false) + ['description' => $issue->description, 'download_url' => route('site.issue.download', $issue->slug, false),
+            'issue' => $card + ['description' => $issue->description, 'download_url' => route('site.issue.download', $issue->slug, false),
                 'edition_type' => $issue->image_path ? 'image' : 'pdf',
                 'image_url' => $issue->image_path ? route('site.issue.image', $issue->slug, false) : null,
-                'size_mb' => round(($issue->image_bytes ?? $issue->pdf_bytes ?? 0) / 1048576, 1)],
+                'file_size' => $fileSize,
+                'page_count' => null],
+            'previousIssue' => $previous ? self::card($previous) : null,
+            'nextIssue' => $next ? self::card($next) : null,
+            'moreIssues' => $more->map(fn (Issue $item) => self::card($item))->values()->all(),
         ]);
     }
 
@@ -77,12 +117,25 @@ class IssueController extends Controller
 
     public static function card(Issue $i, bool $editionAsFallback = true): array
     {
+        $cover = $i->cover && $i->cover->is_public
+            ? [
+                'url' => $i->cover->url('medium'),
+                'alt' => $i->cover->alt ?: "Cover of {$i->title}",
+                'width' => $i->cover->width,
+                'height' => $i->cover->height,
+                'focal' => null,
+                'is_front_page' => false,
+            ]
+            : ($editionAsFallback && $i->image_path
+                ? ['url' => route('site.issue.image', $i->slug, false), 'alt' => "Cover of {$i->title}", 'width' => null, 'height' => null, 'focal' => null, 'is_front_page' => true]
+                : null);
+
         return [
-            'title' => $i->title, 'slug' => $i->slug, 'issue_date' => $i->issue_date->toDateString(),
+            'title' => IssuePresentation::normalizeHeadline($i->title), 'slug' => $i->slug, 'issue_date' => $i->issue_date->toDateString(),
             'url' => route('site.issue', $i->slug, false),
-            'cover' => $i->cover && $i->cover->is_public
-                ? ['url' => $i->cover->url('medium'), 'alt' => $i->cover->alt]
-                : ($editionAsFallback && $i->image_path ? ['url' => route('site.issue.image', $i->slug, false), 'alt' => "{$i->title} edition"] : null),
+            'description' => $i->description,
+            'page_count' => null,
+            'cover' => $cover,
         ];
     }
 }

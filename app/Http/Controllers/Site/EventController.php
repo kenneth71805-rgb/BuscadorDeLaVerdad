@@ -21,9 +21,57 @@ class EventController extends Controller
             : now($timezone)->startOfMonth();
         $monthStart = $month->copy()->startOfMonth()->utc();
         $monthEnd = $month->copy()->endOfMonth()->utc();
+        $campusEvents = CalendarEvent::query()
+            ->with('category:id,name')
+            ->whereNull('archived_at')
+            ->where('is_public', true)
+            ->whereBetween('starts_at', [$monthStart, $monthEnd])
+            ->orderBy('starts_at')
+            ->get(['title', 'description', 'location', 'starts_at', 'ends_at', 'is_all_day', 'category_id']);
+        $eventJsonLd = $campusEvents
+            ->filter(function (CalendarEvent $event): bool {
+                $categoryName = $event->category ? $event->category->name : '';
+                $text = mb_strtolower($categoryName.' '.$event->title.' '.($event->description ?? ''));
+
+                return ! preg_match('/holiday|national public holiday|pahinga|walang pasok/', $text);
+            })
+            ->take(10)
+            ->map(function (CalendarEvent $event): array {
+                $item = [
+                    '@type' => 'Event',
+                    'name' => $event->title,
+                    'startDate' => $event->starts_at->toIso8601String(),
+                ];
+                if ($event->description) {
+                    $item['description'] = $event->description;
+                }
+                if ($event->ends_at) {
+                    $item['endDate'] = $event->ends_at->toIso8601String();
+                }
+                $location = trim((string) $event->location);
+                if ($location !== '' && ! preg_match('/^(philippines|ph|metro manila|nationwide)$/i', $location)) {
+                    $item['location'] = [
+                        '@type' => 'Place',
+                        'name' => $location,
+                    ];
+                }
+
+                return $item;
+            })
+            ->values()
+            ->all();
+        $canonical = $month->equalTo(now($timezone)->startOfMonth())
+            ? url('/events')
+            : url('/events').'?month='.$month->format('Y-m');
 
         return Inertia::render('site/events', [
-            'meta' => Seo::page('Events', 'Upcoming campus events covered by Los Sueños.', Seo::paged('/events')),
+            'meta' => Seo::page('Events', 'Upcoming campus events covered by Los Sueños.', '/events', [
+                'canonical' => $canonical,
+                'jsonld' => $eventJsonLd === [] ? null : [
+                    '@context' => 'https://schema.org',
+                    '@graph' => $eventJsonLd,
+                ],
+            ]),
             'nav' => PublicData::nav(),
             'month' => $month->format('Y-m'),
             'monthLabel' => $month->format('F Y'),

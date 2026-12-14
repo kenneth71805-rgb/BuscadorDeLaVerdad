@@ -16,9 +16,31 @@ class ContactController extends Controller
     public function show()
     {
         $s = Setting::allValues();
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'ContactPage',
+            'name' => 'Contact Los Sueños',
+        ];
+        if ($s['contact_email'] || $s['contact_address']) {
+            $contactPoint = ['@type' => 'ContactPoint'];
+            if ($s['contact_email']) {
+                $contactPoint['email'] = $s['contact_email'];
+            }
+            if ($s['contact_address']) {
+                $contactPoint['address'] = [
+                    '@type' => 'PostalAddress',
+                    'streetAddress' => $s['contact_address'],
+                ];
+            }
+            $jsonLd['mainEntity'] = [
+                '@type' => 'NewsMediaOrganization',
+                'name' => config('app.name', 'Los Sueños'),
+                'contactPoint' => $contactPoint,
+            ];
+        }
 
         return Inertia::render('site/contact', [
-            'meta' => Seo::page('Contact', 'How to reach the editors of Los Sueños.', '/contact'),
+            'meta' => Seo::page('Contact', 'How to reach the editors of Los Sueños.', '/contact', ['jsonld' => $jsonLd]),
             'nav' => PublicData::nav(),
             'info' => array_intersect_key($s, array_flip(['contact_email', 'contact_address', 'facebook_url', 'instagram_url'])),
             'types' => collect(ContactSubmission::TYPES)->except('support')->all(),

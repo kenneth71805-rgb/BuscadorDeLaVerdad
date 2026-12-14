@@ -27,8 +27,43 @@ class AboutController extends Controller
                 'archived' => $p->archived_at !== null,
             ]);
 
+        $settings = Setting::allValues();
+        $people = $profiles->where('archived', false)->map(function (array $profile): array {
+            $jobTitle = $profile['section'] && mb_strtolower(trim($profile['position'])) === 'head'
+                ? 'Head of '.$profile['section']
+                : trim($profile['position'].($profile['section'] ? ' · '.$profile['section'] : ''));
+
+            $person = [
+                '@type' => 'Person',
+                'name' => $profile['name'],
+                'jobTitle' => $jobTitle,
+            ];
+            if ($profile['link_url']) {
+                $person['url'] = $profile['link_url'];
+            }
+
+            return $person;
+        })->values()->all();
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'NewsMediaOrganization',
+            'name' => config('app.name', 'Los Sueños'),
+            'description' => Setting::allValues()['about_mission'] ?? null,
+            'parentOrganization' => [
+                '@type' => 'CollegeOrUniversity',
+                'name' => 'Kolehiyo ng Lungsod ng Dasmariñas',
+            ],
+        ];
+        if ($people !== []) {
+            $jsonLd['member'] = $people;
+        }
+        if (! $jsonLd['description']) {
+            unset($jsonLd['description']);
+        }
+
         return Inertia::render('site/about', [
-            'meta' => Seo::page('About', Setting::allValues()['about_mission'] ?? null, '/about'),
+            'meta' => Seo::page('About', $settings['about_mission'] ?? null, '/about', ['jsonld' => $jsonLd]),
             'nav' => PublicData::nav(),
             'content' => Setting::allValues(),
             'current' => $profiles->where('archived', false)->values(),

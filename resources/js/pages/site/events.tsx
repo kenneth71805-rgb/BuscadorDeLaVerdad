@@ -1,19 +1,24 @@
+import Reveal from '@/components/reveal';
 import PublicLayout, { NavCategory } from '@/components/public-layout';
-import { PublicPageIntro } from '@/components/public-page-chrome';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, MapPin, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import {
+    buildIcs,
+    buildMonthGrid,
+    formatEventTime,
+    getEventType,
+    parseDayParam,
+    parseMonthParam,
+    parseTypeParam,
+    parseViewParam,
+    publicEventLocation,
+    PublicEvent,
+    EventsFilter,
+    EventsView,
+} from '@/lib/events-page';
+import { Head, router } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Download, X } from 'lucide-react';
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-type E = {
-    title: string;
-    description: string | null;
-    location: string | null;
-    starts_at: string;
-    ends_at: string | null;
-    category: string | null;
-    is_all_day: boolean;
-};
 type CalendarEvent = { title: string; date: string; is_all_day: boolean };
 type Props = {
     nav: NavCategory[];
@@ -23,367 +28,548 @@ type Props = {
     previousMonth: string;
     nextMonth: string;
     calendarEvents: CalendarEvent[];
-    events: { data: E[]; current_page: number; next_page_url: string | null };
+    events: { data: PublicEvent[]; current_page: number; next_page_url: string | null };
 };
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const when = (iso: string, allDay: boolean, timezone: string) => {
-    const options: Intl.DateTimeFormatOptions = allDay
-        ? { dateStyle: 'full', timeZone: timezone }
-        : { dateStyle: 'full', timeStyle: 'short', timeZone: timezone };
+const fullWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const shortWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-    return new Intl.DateTimeFormat('en-PH', options).format(new Date(iso));
-};
-const calendarDateLabel = (iso: string, timezone: string) =>
-    new Intl.DateTimeFormat('en-PH', { dateStyle: 'full', timeZone: timezone }).format(new Date(`${iso}T12:00:00Z`));
-
-function calendarCells(month: string): (string | null)[] {
+function monthParts(month: string): { year: number; month: number } {
     const [year, monthNumber] = month.split('-').map(Number);
-    const firstWeekday = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(year, monthNumber, 0).getDate();
-
-    return Array.from({ length: 42 }, (_, index) => {
-        const day = index - firstWeekday + 1;
-
-        return day < 1 || day > daysInMonth ? null : `${month}-${String(day).padStart(2, '0')}`;
-    });
+    return { year, month: monthNumber };
 }
 
-export default function Events({ nav, month, monthLabel, displayTimezone, previousMonth, nextMonth, calendarEvents, events }: Props) {
-    const [upcomingEvents, setUpcomingEvents] = useState(events.data);
-    const [nextPageUrl, setNextPageUrl] = useState(events.next_page_url);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [loadError, setLoadError] = useState(false);
-    const [selectedDay, setSelectedDay] = useState<{ date: string; events: CalendarEvent[] } | null>(null);
-    const eventListRef = useRef<HTMLDivElement>(null);
-    const loadMoreRef = useRef<HTMLDivElement>(null);
-    const loadingMoreRef = useRef(false);
-    const requestSucceededRef = useRef(false);
-    const currentPageRef = useRef(events.current_page);
-    const currentMonthRef = useRef(month);
-    const nextPageUrlRef = useRef(events.next_page_url);
-    const requestNextPage = useCallback(() => {
-        const url = nextPageUrlRef.current;
-
-        if (!url || loadingMoreRef.current) {
-            return;
-        }
-
-        loadingMoreRef.current = true;
-        requestSucceededRef.current = false;
-        nextPageUrlRef.current = null;
-        setIsLoadingMore(true);
-        setLoadError(false);
-
-        router.get(
-            url,
-            {},
-            {
-                only: ['events'],
-                preserveState: true,
-                preserveScroll: true,
-                preserveUrl: true,
-                onSuccess: () => {
-                    requestSucceededRef.current = true;
-                },
-                onError: () => setLoadError(true),
-                onFinish: () => {
-                    if (!requestSucceededRef.current) {
-                        nextPageUrlRef.current = url;
-                        setLoadError(true);
-                    }
-
-                    loadingMoreRef.current = false;
-                    setIsLoadingMore(false);
-                },
-            },
-        );
-    }, []);
-
-    useEffect(() => {
-        if (currentMonthRef.current !== month || events.current_page < currentPageRef.current) {
-            currentMonthRef.current = month;
-            currentPageRef.current = events.current_page;
-            nextPageUrlRef.current = events.next_page_url;
-            setUpcomingEvents(events.data);
-            setNextPageUrl(events.next_page_url);
-            setLoadError(false);
-
-            return;
-        }
-
-        if (events.current_page > currentPageRef.current) {
-            currentPageRef.current = events.current_page;
-            nextPageUrlRef.current = events.next_page_url;
-            setUpcomingEvents((currentEvents) => [...currentEvents, ...events.data]);
-            setNextPageUrl(events.next_page_url);
-        }
-    }, [events, month]);
-
-    useEffect(() => {
-        const root = eventListRef.current;
-        const target = loadMoreRef.current;
-
-        if (!root || !target || !nextPageUrl) {
-            return;
-        }
-
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    requestNextPage();
-                }
-            },
-            { root, rootMargin: '300px' },
-        );
-
-        observer.observe(target);
-
-        return () => observer.disconnect();
-    }, [nextPageUrl, requestNextPage]);
-
-    const eventsByDate = calendarEvents.reduce<Record<string, CalendarEvent[]>>((groupedEvents, event) => {
-        groupedEvents[event.date] = [...(groupedEvents[event.date] ?? []), event];
-
-        return groupedEvents;
-    }, {});
-    const cells = calendarCells(month);
-    const todayParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: displayTimezone,
+function todayInTimezone(timezone: string): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
     }).formatToParts(new Date());
-    const todayDate = `${todayParts.find((part) => part.type === 'year')?.value}-${todayParts.find((part) => part.type === 'month')?.value}-${todayParts.find((part) => part.type === 'day')?.value}`;
+    const year = parts.find((part) => part.type === 'year')?.value;
+    const month = parts.find((part) => part.type === 'month')?.value;
+    const day = parts.find((part) => part.type === 'day')?.value;
+    return `${year}-${month}-${day}`;
+}
+
+function fullDateLabel(date: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-PH', {
+        timeZone: timezone,
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+    }).format(new Date(`${date}T12:00:00Z`));
+}
+
+function compactDateLabel(date: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-PH', {
+        timeZone: timezone,
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+    }).format(new Date(`${date}T12:00:00Z`));
+}
+
+function relativeLabel(date: string, timezone: string): string {
+    const now = todayInTimezone(timezone);
+    const target = Date.UTC(...date.split('-').map((value, index) => index === 1 ? Number(value) - 1 : Number(value)) as [number, number, number]);
+    const today = Date.UTC(...now.split('-').map((value, index) => index === 1 ? Number(value) - 1 : Number(value)) as [number, number, number]);
+    const days = Math.round((target - today) / 86_400_000);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    if (days > 1 && days < 14) return `In ${days} days`;
+    return '';
+}
+
+function monthLabel(month: string): string {
+    const { year, month: monthNumber } = monthParts(month);
+    return new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(year, monthNumber - 1, 1, 12)));
+}
+
+export default function Events({ nav, month, monthLabel: serverMonthLabel, displayTimezone, previousMonth, nextMonth, calendarEvents, events }: Props) {
+    const reducedMotion = useReducedMotion();
+    const pageUrl = typeof window === 'undefined' ? '' : window.location.search;
+    const initialParams = new URLSearchParams(pageUrl);
+    const initialMonth = parseMonthParam(initialParams.get('month'));
+    const effectiveMonth = initialMonth === '1970-01' ? month : initialMonth;
+    const [filter, setFilter] = useState<EventsFilter>(parseTypeParam(initialParams.get('type')));
+    const [view, setView] = useState<EventsView>(parseViewParam(initialParams.get('view'), window.innerWidth < 640));
+    const [selectedDate, setSelectedDate] = useState<string | null>(parseDayParam(initialParams.get('day'), effectiveMonth));
+    const [loading, setLoading] = useState(false);
+    const [rovingDate, setRovingDate] = useState(selectedDate ?? todayInTimezone(displayTimezone));
+    const liveRegionRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        setRovingDate((current) => selectedDate ?? (current.startsWith(effectiveMonth) ? current : `${effectiveMonth}-01`));
+    }, [effectiveMonth, selectedDate]);
+
+    useEffect(() => {
+        if (!window.location.hash.startsWith('#event-')) return;
+        const hash = window.location.hash.slice(1);
+        const element = document.getElementById(hash);
+        element?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    }, [reducedMotion]);
+
+    const publicEvents = useMemo(() => events.data as PublicEvent[], [events.data]);
+    const filteredEvents = useMemo(
+        () => publicEvents.filter((event) => filter === 'all' || getEventType(event) === filter),
+        [publicEvents, filter],
+    );
+
+    const dayEvents = useMemo(() => {
+        const grouped: Record<string, PublicEvent[]> = {};
+        filteredEvents.forEach((event) => {
+            const date = new Intl.DateTimeFormat('en-CA', {
+                timeZone: displayTimezone,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(new Date(event.starts_at)).replace(/\//g, '-');
+            grouped[date] = [...(grouped[date] ?? []), event];
+        });
+        return grouped;
+    }, [filteredEvents, displayTimezone]);
+
+    const campusEvents = filteredEvents.filter((event) => getEventType(event) === 'campus');
+    const holidays = filteredEvents.filter((event) => getEventType(event) === 'holiday');
+    const selectedEvents = selectedDate ? (dayEvents[selectedDate] ?? []) : [];
+    const grid = buildMonthGrid(monthParts(effectiveMonth).year, monthParts(effectiveMonth).month, 1);
+    const today = todayInTimezone(displayTimezone);
+    const [visibleYear, setVisibleYear] = useState(monthParts(effectiveMonth).year);
+
+    const setUrl = (nextMonth: string, nextDay: string | null = selectedDate, nextFilter = filter, nextView = view) => {
+        const params = new URLSearchParams();
+        if (nextMonth !== monthParts(today).year + '-' + String(monthParts(today).month).padStart(2, '0')) params.set('month', nextMonth);
+        if (nextDay) params.set('day', nextDay);
+        if (nextFilter !== 'all') params.set('type', nextFilter);
+        if (nextView !== 'month') params.set('view', nextView);
+        const search = params.toString();
+        return `/events${search ? `?${search}` : ''}`;
+    };
+
+    const navigateMonth = (nextMonth: string, direction: -1 | 1) => {
+        setLoading(true);
+        setSelectedDate(null);
+        setRovingDate(`${nextMonth}-01`);
+        setVisibleYear(monthParts(nextMonth).year);
+        router.get(setUrl(nextMonth, null), {}, {
+            only: ['month', 'monthLabel', 'previousMonth', 'nextMonth', 'calendarEvents', 'events', 'meta'],
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => setLoading(false),
+        });
+        if (!reducedMotion && 'startViewTransition' in document) {
+            document.startViewTransition?.(() => undefined);
+        }
+        liveRegionRef.current?.setAttribute('data-message', `Showing ${monthLabel(nextMonth)}`);
+    };
+
+    const changeFilter = (next: EventsFilter) => {
+        setFilter(next);
+        const params = new URLSearchParams(window.location.search);
+        next === 'all' ? params.delete('type') : params.set('type', next);
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+        liveRegionRef.current?.setAttribute('data-message', `${next === 'all' ? 'All' : next === 'campus' ? 'Campus event' : 'Holiday'} filter applied`);
+    };
+
+    const changeView = (next: EventsView) => {
+        setView(next);
+        const params = new URLSearchParams(window.location.search);
+        next === 'month' ? params.delete('view') : params.set('view', 'agenda');
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    };
+
+    const selectDay = (date: string) => {
+        setSelectedDate(date);
+        setRovingDate(date);
+        const params = new URLSearchParams(window.location.search);
+        params.set('day', date);
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    };
+
+    const clearDay = () => {
+        setSelectedDate(null);
+        const params = new URLSearchParams(window.location.search);
+        params.delete('day');
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    };
+
+    const gridKeyDown = (event: KeyboardEvent<HTMLButtonElement>, date: string) => {
+        const { year, month: monthNumber } = monthParts(date.slice(0, 7));
+        const day = Number(date.slice(-2));
+        let next: string | null = null;
+        if (event.key === 'ArrowLeft') next = new Date(Date.UTC(year, monthNumber - 1, day - 1)).toISOString().slice(0, 10);
+        if (event.key === 'ArrowRight') next = new Date(Date.UTC(year, monthNumber - 1, day + 1)).toISOString().slice(0, 10);
+        if (event.key === 'ArrowUp') next = new Date(Date.UTC(year, monthNumber - 1, day - 7)).toISOString().slice(0, 10);
+        if (event.key === 'ArrowDown') next = new Date(Date.UTC(year, monthNumber - 1, day + 7)).toISOString().slice(0, 10);
+        if (event.key === 'Home') next = new Date(Date.UTC(year, monthNumber - 1, day - ((new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay() + 6) % 7))).toISOString().slice(0, 10);
+        if (event.key === 'End') next = new Date(Date.UTC(year, monthNumber - 1, day + (6 - ((new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay() + 6) % 7)))).toISOString().slice(0, 10);
+        if (event.key === 'PageUp') next = new Date(Date.UTC(year, monthNumber - 2, day)).toISOString().slice(0, 10);
+        if (event.key === 'PageDown') next = new Date(Date.UTC(year, monthNumber, day)).toISOString().slice(0, 10);
+        if (!next) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                selectDay(date);
+            }
+            return;
+        }
+        event.preventDefault();
+        if (!next.startsWith(effectiveMonth)) navigateMonth(next.slice(0, 7), next > date ? 1 : -1);
+        setRovingDate(next);
+        window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${next}"]`)?.focus());
+    };
+
+    const downloadIcs = (event: PublicEvent) => {
+        const blob = new Blob([buildIcs(event, displayTimezone)], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'los-suenos-event'}.ics`;
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const visibleMonthLabel = monthLabel(effectiveMonth);
 
     return (
         <PublicLayout nav={nav}>
-            <Head title="Events" />
-            <PublicPageIntro
-                eyebrow="Around campus"
-                title="Events calendar"
-                description="Browse the month at a glance and find upcoming events across the KLD community."
-                icon={CalendarDays}
-            />
+            <Head title={`Events · ${visibleMonthLabel}`}>
+                <meta name="description" content={`Campus events and holidays from Los Sueños for ${visibleMonthLabel}.`} />
+                <link rel="canonical" href={effectiveMonth === today.slice(0, 7) ? '/events' : `/events?month=${effectiveMonth}`} />
+            </Head>
 
-            <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
-                <section className="border-paper-edge rounded-2xl border bg-white/80 p-4 shadow-sm sm:p-6" aria-labelledby="calendar-heading">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.12em] uppercase">Monthly view</p>
-                            <h2 id="calendar-heading" className="font-display text-ink mt-1 text-2xl font-semibold">
-                                {monthLabel}
-                            </h2>
-                        </div>
-                        <nav aria-label="Calendar month" className="border-paper-edge flex items-center gap-1 rounded-xl border p-1">
-                            <Link
-                                href={`/events?month=${previousMonth}`}
-                                aria-label="Previous month"
-                                className="text-forest hover:bg-paper-edge inline-flex size-9 items-center justify-center rounded-lg"
-                            >
-                                <ArrowLeft className="size-4" aria-hidden="true" />
-                            </Link>
-                            <Link href="/events" className="text-forest hover:bg-paper-edge rounded-lg px-3 py-2 text-xs font-semibold">
-                                This month
-                            </Link>
-                            <Link
-                                href={`/events?month=${nextMonth}`}
-                                aria-label="Next month"
-                                className="text-forest hover:bg-paper-edge inline-flex size-9 items-center justify-center rounded-lg"
-                            >
-                                <ArrowRight className="size-4" aria-hidden="true" />
-                            </Link>
-                        </nav>
-                    </div>
+            <header className="border-paper-edge border-t border-b py-8 sm:py-10">
+                <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">Around campus</p>
+                <h1 className="font-display text-forest mt-3 text-[clamp(2.25rem,5vw,4rem)] leading-[0.98] font-semibold" style={{ animation: reducedMotion ? 'none' : 'contact-title-enter 600ms var(--ease-quint) 60ms 1 both' }}>
+                    Events calendar
+                </h1>
+                <p className="text-ink-soft mt-5 max-w-2xl font-serif text-[clamp(1.125rem,2vw,1.25rem)] leading-8">
+                    Browse campus events and public holidays across the Los Sueños calendar.
+                </p>
+                <span aria-hidden="true" className="bg-gold mt-6 block h-0.5 w-20 origin-left" />
+            </header>
 
-                    <div className="mt-5 overflow-x-auto">
-                        <table className="w-full table-fixed border-collapse text-center font-sans">
-                            <thead>
-                                <tr>
-                                    {weekdays.map((day) => (
-                                        <th
-                                            key={day}
-                                            scope="col"
-                                            className="text-ink-soft border-paper-edge border-b px-1 pb-2 text-[0.65rem] font-semibold uppercase sm:text-xs"
-                                        >
-                                            {day}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {Array.from({ length: 6 }, (_, week) => (
-                                    <tr key={week}>
-                                        {cells.slice(week * 7, week * 7 + 7).map((date, dayIndex) => {
-                                            const dayEvents = date ? (eventsByDate[date] ?? []) : [];
-                                            const isToday = date === todayDate;
-                                            const dayNumber = date ? Number(date.slice(-2)) : null;
-                                            const dayContent = (
-                                                <div className="flex h-full flex-col items-center rounded-md px-1 pt-1">
-                                                    <time
-                                                        dateTime={date ?? undefined}
-                                                        className={`flex size-7 items-center justify-center rounded-full text-xs sm:size-8 sm:text-sm ${
-                                                            isToday ? 'bg-forest text-white' : 'text-ink'
-                                                        }`}
-                                                    >
-                                                        {dayNumber}
-                                                    </time>
-                                                    {dayEvents.length > 0 && (
-                                                        <span className="text-forest mt-1 inline-flex items-center gap-1 text-[9px] font-medium sm:text-[11px]">
-                                                            <span className="bg-forest size-1.5 rounded-full" aria-hidden="true" />
-                                                            {dayEvents.length} {dayEvents.length === 1 ? 'event' : 'events'}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            );
+            <div ref={liveRegionRef} className="sr-only" role="status" aria-live="polite" />
 
-                                            return (
-                                                <td
-                                                    key={date ?? `blank-${week}-${dayIndex}`}
-                                                    className={`border-paper-edge h-16 border p-1 align-top transition-colors duration-150 sm:h-20 sm:p-2 ${
-                                                        date ? 'hover:bg-paper-edge/40 motion-reduce:transition-none' : ''
-                                                    }`}
-                                                >
-                                                    {date &&
-                                                        (dayEvents.length > 0 ? (
-                                                            <button
-                                                                type="button"
-                                                                aria-haspopup="dialog"
-                                                                aria-label={`Show events for ${calendarDateLabel(date, displayTimezone)}: ${dayEvents.map((event) => event.title).join(', ')}`}
-                                                                onClick={() => setSelectedDay({ date, events: dayEvents })}
-                                                                className="focus-visible:ring-forest hover:bg-paper-edge/70 h-full w-full cursor-pointer rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
-                                                            >
-                                                                {dayContent}
-                                                            </button>
-                                                        ) : (
-                                                            dayContent
-                                                        ))}
-                                                </td>
-                                            );
-                                        })}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section
-                    aria-labelledby="upcoming-heading"
-                    className="border-paper-edge overflow-hidden rounded-2xl border bg-white shadow-[0_18px_44px_-34px_rgba(20,83,45,0.55)]"
-                >
-                    <header className="bg-forest-deep border-b border-white/10 px-5 py-5 text-white sm:px-6">
-                        <p className="font-sans text-[0.62rem] font-bold tracking-[0.16em] text-white/65 uppercase">What is next</p>
-                        <div className="mt-1 flex items-end justify-between gap-4">
-                            <h2 id="upcoming-heading" className="font-display text-2xl font-semibold sm:text-[1.75rem]">
-                                Upcoming events
-                            </h2>
-                            {upcomingEvents.length > 0 && (
-                                <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-sans text-[0.68rem] font-bold text-white/80">
-                                    {upcomingEvents.length} {upcomingEvents.length === 1 ? 'event' : 'events'}
-                                </span>
-                            )}
-                        </div>
-                    </header>
-
-                    {events.data.length === 0 ? (
-                        <div className="px-5 py-10 text-center">
-                            <span className="bg-paper-edge text-forest mx-auto flex size-11 items-center justify-center rounded-2xl">
-                                <Sparkles aria-hidden="true" className="size-5" />
-                            </span>
-                            <h3 className="font-display text-ink mt-4 text-lg font-semibold">A little quiet on the calendar</h3>
-                            <p className="text-ink-soft mt-2 text-sm leading-6">
-                                No public events are scheduled right now. Check back soon for upcoming campus and newsroom events.
-                            </p>
-                        </div>
-                    ) : (
-                        <div
-                            ref={eventListRef}
-                            className="max-h-[40rem] overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
-                            style={{ scrollbarColor: 'rgba(20,83,45,.35) transparent', scrollbarWidth: 'thin' }}
+            <div className="mt-7 flex flex-col gap-3 border-b border-paper-edge pb-5 sm:flex-row sm:items-center sm:justify-between">
+                <div aria-label="Event type filter" className="flex w-full rounded-lg border border-paper-edge bg-white p-1 sm:w-auto">
+                    {(['all', 'campus', 'holiday'] as EventsFilter[]).map((option) => (
+                        <button
+                            key={option}
+                            type="button"
+                            aria-pressed={filter === option}
+                            onClick={() => changeFilter(option)}
+                            className={`min-h-11 flex-1 rounded-md px-3 font-sans text-sm font-semibold transition-[background-color,color] duration-240 sm:flex-none ${
+                                filter === option ? 'bg-forest text-white' : 'text-ink-soft hover:text-forest'
+                            }`}
                         >
-                            <ul className="divide-paper-edge divide-y">
-                                {upcomingEvents.map((event) => (
-                                    <li
-                                        key={`${event.title}-${event.starts_at}`}
-                                        className="group py-4 first:pt-2 last:pb-2 sm:py-5"
-                                    >
-                                        {event.category && (
-                                            <span className="bg-paper-edge/70 text-brass-text inline-flex rounded-full px-3 py-1 font-sans text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
-                                                {event.category}
-                                            </span>
-                                        )}
-                                        <h3 className="font-display text-ink mt-2 text-xl leading-snug font-semibold transition-colors group-hover:text-forest">
-                                            {event.title}
-                                        </h3>
-                                        <p className="text-ink-soft mt-3 flex items-start gap-2 font-sans text-sm leading-6">
-                                            <Clock3 aria-hidden="true" className="text-forest mt-1 size-4 shrink-0" />
-                                            <span>{when(event.starts_at, event.is_all_day, displayTimezone)}</span>
-                                        </p>
-                                        {event.location && (
-                                            <p className="text-ink-soft mt-2 flex items-start gap-2 font-sans text-sm">
-                                                <MapPin aria-hidden="true" className="text-forest mt-0.5 size-4 shrink-0" />
-                                                {event.location}
-                                            </p>
-                                        )}
-                                        {event.description && (
-                                            <p className="text-ink-soft border-paper-edge mt-3 border-t pt-3 text-sm leading-6">
-                                                {event.description}
-                                            </p>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {nextPageUrl && (
-                                <div ref={loadMoreRef} className="min-h-8 py-3 text-center">
-                                    {isLoadingMore && (
-                                        <p role="status" aria-live="polite" className="text-ink-soft text-sm">
-                                            Loading more events...
-                                        </p>
-                                    )}
-                                    {loadError && (
-                                        <div className="text-sm">
-                                            <p role="alert" className="text-ink-soft">
-                                                Could not load more events.
-                                            </p>
-                                            <button type="button" onClick={requestNextPage} className="text-forest mt-1 font-semibold underline">
-                                                Try again
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                            {!nextPageUrl && upcomingEvents.length > 0 && (
-                                <p className="text-ink-soft mt-4 text-center text-sm">You&apos;re all caught up.</p>
-                            )}
-                        </div>
-                    )}
-                </section>
+                            {option === 'all' ? 'All' : option === 'campus' ? 'Campus events' : 'Holidays'}
+                        </button>
+                    ))}
+                </div>
+                <div aria-label="Calendar view" className="flex rounded-lg border border-paper-edge bg-white p-1">
+                    {(['month', 'agenda'] as EventsView[]).map((option) => (
+                        <button
+                            key={option}
+                            type="button"
+                            aria-pressed={view === option}
+                            onClick={() => changeView(option)}
+                            className={`min-h-11 flex-1 px-4 font-sans text-sm font-semibold capitalize sm:flex-none ${
+                                view === option ? 'bg-forest text-white' : 'text-ink-soft'
+                            }`}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </div>
             </div>
-            <Dialog open={selectedDay !== null} onOpenChange={(open) => !open && setSelectedDay(null)}>
-                <DialogContent className="border-paper-edge text-ink bg-white">
-                    {selectedDay && (
-                        <>
-                            <DialogTitle className="font-display text-ink">
-                                Events on {calendarDateLabel(selectedDay.date, displayTimezone)}
-                            </DialogTitle>
-                            <DialogDescription className="text-ink-soft">
-                                {selectedDay.events.length === 1
-                                    ? 'One public event is scheduled for this day.'
-                                    : `${selectedDay.events.length} public events are scheduled for this day.`}
-                            </DialogDescription>
-                            <ul className="text-ink mt-2 grid gap-2">
-                                {selectedDay.events.map((event) => (
-                                    <li key={`${event.title}-${event.date}`} className="border-paper-edge rounded-lg border px-3 py-2">
-                                        {event.title}
-                                    </li>
+
+            {view === 'month' ? (
+                <div className="mt-7 grid items-start gap-8 lg:grid-cols-12">
+                    <Reveal as="section" className="lg:col-span-8" aria-labelledby="calendar-heading">
+                        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-paper-edge pb-4">
+                            <div>
+                                <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">Monthly view</p>
+                                <h2 id="calendar-heading" className="font-display text-forest mt-1 text-3xl">{visibleMonthLabel}</h2>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button type="button" onClick={() => navigateMonth(previousMonth, -1)} aria-label={`Go to ${monthLabel(previousMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
+                                    <ArrowLeft aria-hidden="true" className="size-5" />
+                                </button>
+                                <button type="button" onClick={() => navigateMonth(today.slice(0, 7), 0 as -1 | 1)} className="border-paper-edge text-forest min-h-11 rounded-lg border px-3 font-sans text-sm font-semibold">Today</button>
+                                <button type="button" onClick={() => navigateMonth(nextMonth, 1)} aria-label={`Go to ${monthLabel(nextMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
+                                    <ArrowRight aria-hidden="true" className="size-5" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div aria-busy={loading} className={`mt-4 transition-opacity duration-240 ${loading ? 'opacity-60' : 'opacity-100'}`}>
+                            <div role="grid" aria-labelledby="calendar-heading" className="grid grid-cols-7">
+                                {shortWeekdays.map((weekday, index) => (
+                                    <div key={weekday} role="columnheader" className="border-paper-edge border-b py-2 text-center font-sans text-xs font-semibold text-ink-soft sm:text-sm">
+                                        <abbr title={fullWeekdays[index]} className="no-underline">{weekday}</abbr>
+                                    </div>
                                 ))}
-                            </ul>
-                        </>
-                    )}
-                </DialogContent>
-            </Dialog>
+                                {grid.flat().map((day) => {
+                                    const eventsForDay = dayEvents[day.date] ?? [];
+                                    const isToday = day.date === today;
+                                    const selected = day.date === selectedDate;
+                                    const isRoving = day.date === rovingDate;
+                                    return (
+                                        <button
+                                            key={day.date}
+                                            type="button"
+                                            role="gridcell"
+                                            data-calendar-date={day.date}
+                                            tabIndex={isRoving ? 0 : -1}
+                                            aria-pressed={selected}
+                                            aria-current={isToday ? 'date' : undefined}
+                                            aria-label={`${fullDateLabel(day.date, displayTimezone)}, ${eventsForDay.length} ${eventsForDay.length === 1 ? 'event' : 'events'}`}
+                                            onClick={() => selectDay(day.date)}
+                                            onKeyDown={(event) => gridKeyDown(event, day.date)}
+                                            className={`relative min-h-[68px] border-b border-r border-paper-edge px-1 py-2 text-left font-sans transition-[background-color,border-color] duration-120 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-forest sm:min-h-[112px] sm:px-2 ${
+                                                day.inCurrentMonth ? 'text-ink' : 'text-ink-soft/55'
+                                            } ${selected ? 'bg-forest/10 ring-1 ring-inset ring-forest' : 'hover:bg-paper-edge/40'}`}
+                                        >
+                                            <span className={`flex size-7 items-center justify-center rounded-full text-sm font-semibold ${isToday ? 'bg-forest text-white' : ''}`}>{day.day}</span>
+                                            <span className="mt-1 hidden space-y-1 sm:block">
+                                                {eventsForDay.slice(0, 2).map((event) => (
+                                                    <span key={`${event.title}-${event.starts_at}`} className="block truncate text-xs text-forest">
+                                                        {getEventType(event) === 'holiday' ? '○ ' : '● '}
+                                                        {event.title}
+                                                    </span>
+                                                ))}
+                                                {eventsForDay.length > 2 && <span className="block text-xs text-ink-soft">+{eventsForDay.length - 2} more</span>}
+                                            </span>
+                                            {eventsForDay.length > 0 && (
+                                                <span className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 sm:hidden" aria-hidden="true">
+                                                    {eventsForDay.slice(0, 3).map((event) => (
+                                                        <span key={`${event.title}-${event.starts_at}`} className={getEventType(event) === 'holiday' ? 'size-2 rounded-full border border-forest' : 'size-2 rounded-full bg-forest'} />
+                                                    ))}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        {Object.keys(dayEvents).length === 0 && (
+                            <p className="text-ink-soft border-b border-paper-edge py-5 text-sm">No events scheduled for {visibleMonthLabel}.</p>
+                        )}
+                    </Reveal>
+
+                    <Reveal as="aside" className="lg:col-span-4 lg:sticky lg:top-28" delay={120}>
+                        <SelectedDayPanel
+                            date={selectedDate}
+                            events={selectedEvents}
+                            allFilteredCount={filteredEvents.length}
+                            onClear={clearDay}
+                            onDownload={downloadIcs}
+                            timezone={displayTimezone}
+                        />
+                    </Reveal>
+                </div>
+            ) : (
+                <Reveal as="section" className="mt-8" aria-labelledby="agenda-heading">
+                    <h2 id="agenda-heading" className="font-display text-forest text-3xl">Agenda</h2>
+                    <AgendaList events={filteredEvents} timezone={displayTimezone} onDownload={downloadIcs} />
+                </Reveal>
+            )}
+
+            {view === 'month' && filteredEvents.length > 0 && (
+                <section className="mt-12" aria-labelledby="upcoming-heading">
+                    <UpcomingList
+                        campusEvents={campusEvents}
+                        holidays={holidays}
+                        count={filteredEvents.length}
+                        timezone={displayTimezone}
+                        onDownload={downloadIcs}
+                    />
+                </section>
+            )}
+
+            <p className="sr-only" aria-live="polite">{liveRegionRef.current?.dataset.message ?? ''}</p>
         </PublicLayout>
+    );
+}
+
+function SelectedDayPanel({
+    date,
+    events,
+    allFilteredCount,
+    onClear,
+    onDownload,
+    timezone,
+}: {
+    date: string | null;
+    events: PublicEvent[];
+    allFilteredCount: number;
+    onClear: () => void;
+    onDownload: (event: PublicEvent) => void;
+    timezone: string;
+}) {
+    return (
+        <section aria-labelledby="selected-day-heading" className="bg-forest-deep rounded-lg px-5 py-6 text-white">
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <p className="text-gold font-sans text-xs font-semibold tracking-[0.16em] uppercase">Selected day</p>
+                    <h2 id="selected-day-heading" className="font-display mt-1 text-2xl">
+                        {date ? fullDateLabel(date, timezone) : 'Upcoming events'}
+                    </h2>
+                </div>
+                {date && (
+                    <button type="button" onClick={onClear} aria-label="Clear selected day" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/30">
+                        <X aria-hidden="true" className="size-5" />
+                    </button>
+                )}
+            </div>
+            {date ? (
+                events.length > 0 ? (
+                    <ul className="mt-5 divide-y divide-white/15">
+                        {events.map((event) => (
+                            <EventDetailRow key={`${event.title}-${event.starts_at}`} event={event} timezone={timezone} onDownload={onDownload} />
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="mt-5 font-sans text-sm text-white/80">No events match the selected filters for this day.</p>
+                )
+            ) : (
+                <p className="mt-5 font-sans text-sm text-white/80">
+                    {allFilteredCount} {allFilteredCount === 1 ? 'event' : 'events'} in the upcoming list.
+                </p>
+            )}
+        </section>
+    );
+}
+
+function EventDetailRow({
+    event,
+    timezone,
+    onDownload,
+}: {
+    event: PublicEvent;
+    timezone: string;
+    onDownload: (event: PublicEvent) => void;
+}) {
+    const location = publicEventLocation(event.location);
+    const relative = relativeLabel(event.starts_at.slice(0, 10), timezone);
+    return (
+        <li id={`event-${event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`} className="py-5">
+            <p className="text-gold font-sans text-xs font-semibold uppercase">
+                {getEventType(event) === 'holiday' ? 'Holiday' : (event.category ?? 'Campus event')}
+                {relative ? ` · ${relative}` : ''}
+            </p>
+            <h3 className="font-display mt-1 text-xl leading-tight">{event.title}</h3>
+            <p className="mt-2 font-sans text-sm text-white/85">
+                <time dateTime={event.starts_at}>{formatEventTime(event, timezone)}</time>
+                {location ? ` · ${location}` : ''}
+            </p>
+            {event.description && !/^national public holiday in the philippines\.?$/i.test(event.description.trim()) && (
+                <p className="mt-2 font-serif text-sm leading-6 text-white/75">{event.description}</p>
+            )}
+            <button type="button" onClick={() => onDownload(event)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold underline underline-offset-4">
+                <Download aria-hidden="true" className="size-4" />
+                Add to calendar
+            </button>
+        </li>
+    );
+}
+
+function UpcomingList({
+    campusEvents,
+    holidays,
+    count,
+    timezone,
+    onDownload,
+}: {
+    campusEvents: PublicEvent[];
+    holidays: PublicEvent[];
+    count: number;
+    timezone: string;
+    onDownload: (event: PublicEvent) => void;
+}) {
+    return (
+        <>
+            <div className="border-paper-edge flex items-end justify-between border-b pb-4">
+                <div>
+                    <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">What is next</p>
+                    <h2 id="upcoming-heading" className="font-display text-forest mt-1 text-3xl">Upcoming events</h2>
+                </div>
+                <span className="font-sans text-sm font-semibold text-ink-soft">{count} {count === 1 ? 'event' : 'events'}</span>
+            </div>
+            {campusEvents.length > 0 && (
+                <ul className="divide-paper-edge divide-y">
+                    {campusEvents.map((event) => <EventRow key={`${event.title}-${event.starts_at}`} event={event} timezone={timezone} onDownload={onDownload} />)}
+                </ul>
+            )}
+            {holidays.length > 0 && (
+                <div className="mt-8">
+                    <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">Holidays</p>
+                    <ul className="divide-paper-edge mt-2 divide-y">
+                        {holidays.map((event) => <EventRow key={`${event.title}-${event.starts_at}`} event={event} timezone={timezone} holiday onDownload={onDownload} />)}
+                    </ul>
+                </div>
+            )}
+        </>
+    );
+}
+
+function EventRow({
+    event,
+    timezone,
+    holiday = false,
+    onDownload,
+}: {
+    event: PublicEvent;
+    timezone: string;
+    holiday?: boolean;
+    onDownload: (event: PublicEvent) => void;
+}) {
+    const date = new Intl.DateTimeFormat('en-PH', { timeZone: timezone, month: 'short' }).format(new Date(event.starts_at));
+    const day = new Intl.DateTimeFormat('en-PH', { timeZone: timezone, day: '2-digit' }).format(new Date(event.starts_at));
+    const relative = relativeLabel(event.starts_at.slice(0, 10), timezone);
+    const location = publicEventLocation(event.location);
+    return (
+        <li className={`group grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-4 py-5 transition-transform duration-240 hover:translate-x-0.5 ${holiday ? 'opacity-75' : ''}`}>
+            <time dateTime={event.starts_at} className="border-forest text-forest flex aspect-square flex-col items-center justify-center rounded-md border transition-[background-color,color] duration-240 group-hover:bg-forest group-hover:text-white">
+                <span className="font-sans text-xs font-semibold uppercase">{date}</span>
+                <span className="font-display text-2xl leading-none">{day}</span>
+            </time>
+            <div>
+                <p className="text-brass-text font-sans text-xs font-semibold uppercase">
+                    {relative || compactDateLabel(event.starts_at.slice(0, 10), timezone)} · {holiday ? 'Holiday' : (event.category ?? 'Campus event')}
+                </p>
+                <h3 className="font-display mt-1 text-xl leading-tight sm:text-2xl">{event.title}</h3>
+                <p className="text-ink-soft mt-1 font-sans text-sm">
+                    {formatEventTime(event, timezone)}{location ? ` · ${location}` : ''}
+                </p>
+            </div>
+            <button type="button" onClick={() => onDownload(event)} aria-label={`Add ${event.title} to calendar`} className="text-forest flex min-h-11 items-center self-center">
+                <Download aria-hidden="true" className="size-4" />
+            </button>
+        </li>
+    );
+}
+
+function AgendaList({
+    events,
+    timezone,
+    onDownload,
+}: {
+    events: PublicEvent[];
+    timezone: string;
+    onDownload: (event: PublicEvent) => void;
+}) {
+    const sorted = [...events].sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+    return (
+        <ol className="mt-6 divide-y divide-paper-edge">
+            {sorted.map((event) => (
+                <li key={`${event.title}-${event.starts_at}`}>
+                    <EventRow event={event} timezone={timezone} holiday={getEventType(event) === 'holiday'} onDownload={onDownload} />
+                </li>
+            ))}
+        </ol>
     );
 }
