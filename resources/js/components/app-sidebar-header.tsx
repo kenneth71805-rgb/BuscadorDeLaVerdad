@@ -1,5 +1,4 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
@@ -8,11 +7,8 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
     const { unread = 0 } = usePage<SharedData>().props;
 
     return (
-        <header className="workspace-header flex h-[4.25rem] shrink-0 items-center justify-between gap-3 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-                <SidebarTrigger className="border-border/70 bg-card hover:bg-accent size-9 shrink-0 rounded-xl border shadow-sm" />
-                <Breadcrumbs breadcrumbs={breadcrumbs} />
-            </div>
+        <header className="workspace-header flex h-[4.25rem] shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6 lg:px-8">
+            <Breadcrumbs breadcrumbs={breadcrumbs} />
             <Link
                 href="/notifications"
                 prefetch

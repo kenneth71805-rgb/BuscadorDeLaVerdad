@@ -1,36 +1,24 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { UserInfo } from '@/components/user-info';
 import { UserMenuContent } from '@/components/user-menu-content';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
+import { type User } from '@/types';
 import { ChevronsUpDown } from 'lucide-react';
 
-export function NavUser() {
-    const { auth } = usePage<SharedData>().props;
-    const { state } = useSidebar();
-    const isMobile = useIsMobile();
-
+export function NavUser({ user }: { user: User }) {
     return (
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton size="lg" className="text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent group">
-                            <UserInfo user={auth.user} />
-                            <ChevronsUpDown className="ml-auto size-4" />
-                        </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                        align="end"
-                        side={isMobile ? 'bottom' : state === 'collapsed' ? 'left' : 'bottom'}
-                    >
-                        <UserMenuContent user={auth.user} />
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    className="border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-sidebar-ring data-[state=open]:bg-sidebar-accent flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                    <UserInfo user={user} />
+                    <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 shrink-0" />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-64 rounded-xl" align="start" side="top">
+                <UserMenuContent user={user} />
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

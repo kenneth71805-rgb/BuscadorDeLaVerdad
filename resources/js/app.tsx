@@ -18,9 +18,10 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 document.documentElement.classList.add('js');
 
-router.on('before', () => {
+router.on('before', (event) => {
     if (
-        typeof document !== 'undefined'
+        !event.detail.visit.prefetch
+        && typeof document !== 'undefined'
         && 'startViewTransition' in document
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
