@@ -16,7 +16,7 @@ class User extends Authenticatable
 
     // role, is_active, can_override and can_publish are deliberately NOT
     // fillable: users must never be able to grant themselves privileges.
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillablse = ['name', 'email', 'password'];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret'];
 
