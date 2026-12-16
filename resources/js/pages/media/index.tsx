@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import WorkspacePageHeading from '@/components/workspace-page-heading';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ImagePlus, ShieldCheck, UploadCloud } from 'lucide-react';
-import { FormEventHandler, useRef } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { AlertCircle, CheckCircle2, ImagePlus, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
+import { ChangeEventHandler, FormEventHandler, useRef, useState } from 'react';
 
 type Item = {
     id: number;
@@ -28,6 +28,21 @@ type Item = {
 type Props = { items: { data: Item[]; links: { url: string | null; label: string; active: boolean }[] } };
 
 const pageLabel = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
+const MAX_QUEUED_PHOTOS = 20;
+
+type QueuedPhoto = {
+    id: number;
+    file: File;
+    alt: string;
+    caption: string;
+    credit: string;
+    status: 'queued' | 'uploading' | 'uploaded' | 'failed';
+    error?: string;
+};
+
+function formatFileSize(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 function Card({ item }: { item: Item }) {
     const errors = usePage().props.errors as Record<string, string>;
@@ -113,24 +128,112 @@ function Card({ item }: { item: Item }) {
 }
 
 export default function Index({ items }: Props) {
-    const fileRef = useRef<HTMLInputElement>(null);
-    const { data, setData, post, processing, errors, reset } = useForm<{ file: File | null; alt: string; caption: string; credit: string }>({
-        file: null,
-        alt: '',
-        caption: '',
-        credit: '',
-    });
+    const nextPhotoId = useRef(0);
+    const [photos, setPhotos] = useState<QueuedPhoto[]>([]);
+    const [queueError, setQueueError] = useState<string>();
+    const [uploading, setUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number }>();
+    const pendingCount = photos.filter((photo) => photo.status !== 'uploaded').length;
 
-    const upload: FormEventHandler = (e) => {
-        e.preventDefault();
-        post(route('media.store'), {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                reset();
-                if (fileRef.current) fileRef.current.value = '';
-            },
-        });
+    const selectPhotos: ChangeEventHandler<HTMLInputElement> = (event) => {
+        const selectedFiles = Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value = '';
+
+        if (selectedFiles.length === 0) {
+            return;
+        }
+
+        if (photos.length + selectedFiles.length > MAX_QUEUED_PHOTOS) {
+            setQueueError(`You can queue up to ${MAX_QUEUED_PHOTOS} photos at a time. Remove some photos or upload the current queue first.`);
+            return;
+        }
+
+        setQueueError(undefined);
+        const newPhotos = selectedFiles.map((file) => ({
+            id: ++nextPhotoId.current,
+            file,
+            alt: '',
+            caption: '',
+            credit: '',
+            status: 'queued' as const,
+        }));
+        setPhotos((current) => [...current, ...newPhotos]);
+    };
+
+    const updatePhoto = (id: number, field: 'alt' | 'caption' | 'credit', value: string) => {
+        setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, [field]: value } : photo)));
+    };
+
+    const upload: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
+        if (uploading) {
+            return;
+        }
+
+        const pendingPhotos = photos.filter((photo) => photo.status !== 'uploaded');
+        if (pendingPhotos.length === 0 || pendingPhotos.some((photo) => !photo.alt.trim())) {
+            return;
+        }
+
+        setUploading(true);
+        setQueueError(undefined);
+
+        const uploadNext = (index: number) => {
+            const photo = pendingPhotos[index];
+            if (!photo) {
+                setUploading(false);
+                setUploadProgress(undefined);
+                return;
+            }
+
+            setUploadProgress({ current: index + 1, total: pendingPhotos.length });
+            setPhotos((current) => current.map((queued) => (queued.id === photo.id ? { ...queued, status: 'uploading', error: undefined } : queued)));
+
+            let resultHandled = false;
+            router.post(
+                route('media.store'),
+                {
+                    file: photo.file,
+                    alt: photo.alt.trim(),
+                    caption: photo.caption.trim(),
+                    credit: photo.credit.trim(),
+                },
+                {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        resultHandled = true;
+                        setPhotos((current) => current.map((queued) => (queued.id === photo.id ? { ...queued, status: 'uploaded' } : queued)));
+                    },
+                    onError: (errors) => {
+                        resultHandled = true;
+                        const message = Object.values(errors).find((value): value is string => typeof value === 'string' && value.length > 0);
+                        setPhotos((current) =>
+                            current.map((queued) =>
+                                queued.id === photo.id
+                                    ? { ...queued, status: 'failed', error: message ?? 'This photo could not be uploaded. Try again.' }
+                                    : queued,
+                            ),
+                        );
+                    },
+                    onFinish: () => {
+                        if (!resultHandled) {
+                            setPhotos((current) =>
+                                current.map((queued) =>
+                                    queued.id === photo.id
+                                        ? { ...queued, status: 'failed', error: 'The upload was interrupted. Check your connection and try again.' }
+                                        : queued,
+                                ),
+                            );
+                        }
+
+                        uploadNext(index + 1);
+                    },
+                },
+            );
+        };
+
+        uploadNext(0);
     };
 
     return (
@@ -145,54 +248,137 @@ export default function Index({ items }: Props) {
                 />
                 <Flash />
 
-                <form
-                    onSubmit={upload}
-                    className="border-border/80 bg-card grid max-w-5xl gap-5 rounded-2xl border p-5 shadow-sm sm:p-6 lg:grid-cols-2"
-                >
+                <form onSubmit={upload} className="border-border/80 bg-card grid max-w-5xl gap-5 rounded-2xl border p-5 shadow-sm sm:p-6">
                     <div className="flex items-start gap-3 lg:col-span-2">
                         <span className="bg-primary/8 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
                             <UploadCloud className="size-5" aria-hidden="true" />
                         </span>
                         <div>
-                            <h2 className="font-display text-xl font-semibold">Upload a photo</h2>
-                            <p className="text-muted-foreground mt-1 text-xs">JPEG, PNG or WebP · up to 8 MB</p>
+                            <h2 className="font-display text-xl font-semibold">Bulk photo upload</h2>
+                            <p className="text-muted-foreground mt-1 text-xs">
+                                Select up to {MAX_QUEUED_PHOTOS} JPEG, PNG or WebP photos. Each photo can be up to 8 MB.
+                            </p>
                         </div>
                     </div>
                     <div className="grid gap-2 lg:col-span-2">
-                        <Label htmlFor="file">Photo (JPEG, PNG or WebP, up to 8 MB)</Label>
+                        <Label htmlFor="files">Photos (select multiple)</Label>
                         <input
-                            id="file"
-                            ref={fileRef}
+                            id="files"
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
-                            onChange={(e) => setData('file', e.target.files?.[0] ?? null)}
-                            required
+                            multiple
+                            onChange={selectPhotos}
                             className="border-input bg-background file:bg-primary file:text-primary-foreground block w-full cursor-pointer rounded-xl border border-dashed p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-xs file:font-semibold"
                         />
-                        <p className="text-muted-foreground text-xs">Choose a high-quality image. You can add its description and credit below.</p>
-                        <InputError message={errors.file} />
+                        <p className="text-muted-foreground text-xs">
+                            Photos upload one at a time. Add a description for each photo; captions and photographer credits are optional.
+                        </p>
+                        <InputError message={queueError} />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="alt">Description for screen readers (required)</Label>
-                        <Input id="alt" value={data.alt} onChange={(e) => setData('alt', e.target.value)} required maxLength={300} />
-                        <InputError message={errors.alt} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="caption">Caption</Label>
-                        <Input id="caption" value={data.caption} onChange={(e) => setData('caption', e.target.value)} maxLength={500} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="credit">Photographer credit</Label>
-                        <Input id="credit" value={data.credit} onChange={(e) => setData('credit', e.target.value)} maxLength={150} />
-                    </div>
+                    {photos.length > 0 && (
+                        <div className="grid gap-3 lg:col-span-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="font-semibold">
+                                    {photos.length} {photos.length === 1 ? 'photo' : 'photos'} in the upload queue
+                                </h3>
+                                {uploading && uploadProgress && (
+                                    <p className="text-muted-foreground text-xs" role="status">
+                                        Uploading photo {uploadProgress.current} of {uploadProgress.total}
+                                    </p>
+                                )}
+                            </div>
+                            {photos.map((photo) => (
+                                <section key={photo.id} className="border-border grid gap-3 rounded-xl border p-3 sm:p-4">
+                                    <div className="flex min-w-0 items-center justify-between gap-3">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            {photo.status === 'uploaded' ? (
+                                                <CheckCircle2 className="size-4 shrink-0 text-green-700" aria-hidden="true" />
+                                            ) : photo.status === 'failed' ? (
+                                                <AlertCircle className="text-destructive size-4 shrink-0" aria-hidden="true" />
+                                            ) : (
+                                                <ImagePlus className="text-primary size-4 shrink-0" aria-hidden="true" />
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-medium">{photo.file.name}</p>
+                                                <p className="text-muted-foreground text-xs">
+                                                    {formatFileSize(photo.file.size)} ·{' '}
+                                                    {photo.status === 'uploaded'
+                                                        ? 'Uploaded'
+                                                        : photo.status === 'failed'
+                                                          ? 'Failed'
+                                                          : photo.status === 'uploading'
+                                                            ? 'Uploading…'
+                                                            : 'Waiting'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={`${photo.status === 'uploaded' ? 'Dismiss' : 'Remove'} ${photo.file.name}`}
+                                            disabled={uploading}
+                                            onClick={() => setPhotos((current) => current.filter((queued) => queued.id !== photo.id))}
+                                        >
+                                            <Trash2 className="size-4" aria-hidden="true" />
+                                            {photo.status === 'uploaded' ? 'Dismiss' : 'Remove'}
+                                        </Button>
+                                    </div>
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <div className="grid content-start gap-2">
+                                            <Label htmlFor={`photo-alt-${photo.id}`}>Description for screen readers (required)</Label>
+                                            <Input
+                                                id={`photo-alt-${photo.id}`}
+                                                value={photo.alt}
+                                                onChange={(event) => updatePhoto(photo.id, 'alt', event.target.value)}
+                                                required={photo.status !== 'uploaded'}
+                                                maxLength={300}
+                                                disabled={uploading || photo.status === 'uploaded'}
+                                            />
+                                        </div>
+                                        <div className="grid content-start gap-2">
+                                            <Label htmlFor={`photo-caption-${photo.id}`}>Caption</Label>
+                                            <Input
+                                                id={`photo-caption-${photo.id}`}
+                                                value={photo.caption}
+                                                onChange={(event) => updatePhoto(photo.id, 'caption', event.target.value)}
+                                                maxLength={500}
+                                                disabled={uploading || photo.status === 'uploaded'}
+                                            />
+                                        </div>
+                                        <div className="grid content-start gap-2">
+                                            <Label htmlFor={`photo-credit-${photo.id}`}>Photographer credit</Label>
+                                            <Input
+                                                id={`photo-credit-${photo.id}`}
+                                                value={photo.credit}
+                                                onChange={(event) => updatePhoto(photo.id, 'credit', event.target.value)}
+                                                maxLength={150}
+                                                disabled={uploading || photo.status === 'uploaded'}
+                                            />
+                                        </div>
+                                    </div>
+                                    {photo.error && <InputError message={photo.error} />}
+                                </section>
+                            ))}
+                        </div>
+                    )}
                     <p className="text-muted-foreground bg-muted/70 flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed lg:col-span-2">
                         <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
                         Uploads stay private until an editor approves them for public release. Location data and other hidden metadata are removed
                         automatically.
                     </p>
                     <div className="lg:col-span-2">
-                        <Button type="submit" disabled={processing} className="w-full sm:w-auto">
-                            <ImagePlus className="size-4" aria-hidden="true" /> {processing ? 'Uploading…' : 'Upload photo'}
+                        <Button
+                            type="submit"
+                            disabled={uploading || pendingCount === 0 || photos.some((photo) => photo.status !== 'uploaded' && !photo.alt.trim())}
+                            className="w-full sm:w-auto"
+                        >
+                            <ImagePlus className="size-4" aria-hidden="true" />
+                            {uploading
+                                ? `Uploading ${uploadProgress?.current ?? 1} of ${uploadProgress?.total ?? photos.length}…`
+                                : pendingCount === 0
+                                  ? 'Select photos to upload'
+                                  : `Upload ${pendingCount} ${pendingCount === 1 ? 'photo' : 'photos'}`}
                         </Button>
                     </div>
                 </form>
