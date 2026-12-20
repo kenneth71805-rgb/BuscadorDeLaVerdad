@@ -10,7 +10,7 @@ export function isHolidayEvent(event: EventSummary): boolean {
     return /holiday|pahinga|walang pasok/i.test(`${event.category ?? ''} ${event.title}`);
 }
 
-export function prioritizeAndSortEvents(events: EventSummary[], now = new Date()): EventSummary[] {
+export function prioritizeAndSortEvents(events: EventSummary[]): EventSummary[] {
     return [...events].sort((a, b) => {
         const holidayDifference = Number(isHolidayEvent(a)) - Number(isHolidayEvent(b));
         if (holidayDifference !== 0) {

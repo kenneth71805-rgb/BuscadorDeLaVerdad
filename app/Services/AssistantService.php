@@ -30,8 +30,8 @@ class AssistantService
         'search' => ['search', 'find', 'archive', 'old'],
         'about' => ['mission', 'vision', 'history', 'who'],
         'staff' => ['staff', 'editor', 'editors', 'writer', 'writers', 'team', 'manage', 'runs'],
-        'corrections' => ['correction', 'corrections', 'incorrect', 'mistake', 'error', 'typo'],
-        'identity' => ['los', 'suenos', 'sueños', 'publication', 'newspaper', 'campus', 'kolehiyo', 'dasmarinas', 'dasmariñas'],
+        'corrections' => ['correction'],
+        'identity' => ['los', 'suenos', 'sueños', 'publication', 'newspaper'],
     ];
 
     /** @return list<string> */

@@ -82,7 +82,7 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
     const [tickerPaused, setTickerPaused] = useState(false);
     const [tickerInteractionPaused, setTickerInteractionPaused] = useState(false);
     const [scrollProgress, setScrollProgress] = useState(0);
-    const [logoAnimated, setLogoAnimated] = useState(() => {
+    const [logoAnimated] = useState(() => {
         try {
             return sessionStorage.getItem('los-suenos-logo') === 'seen';
         } catch {

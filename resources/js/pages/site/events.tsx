@@ -88,7 +88,7 @@ function monthLabel(month: string): string {
         .format(new Date(Date.UTC(year, monthNumber - 1, 1, 12)));
 }
 
-export default function Events({ nav, month, monthLabel: serverMonthLabel, displayTimezone, previousMonth, nextMonth, calendarEvents, events }: Props) {
+export default function Events({ nav, month, displayTimezone, previousMonth, nextMonth, events }: Props) {
     const reducedMotion = useReducedMotion();
     const pageUrl = typeof window === 'undefined' ? '' : window.location.search;
     const initialParams = new URLSearchParams(pageUrl);
@@ -137,8 +137,6 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
     const selectedEvents = selectedDate ? (dayEvents[selectedDate] ?? []) : [];
     const grid = buildMonthGrid(monthParts(effectiveMonth).year, monthParts(effectiveMonth).month, 1);
     const today = todayInTimezone(displayTimezone);
-    const [visibleYear, setVisibleYear] = useState(monthParts(effectiveMonth).year);
-
     const setUrl = (nextMonth: string, nextDay: string | null = selectedDate, nextFilter = filter, nextView = view) => {
         const params = new URLSearchParams();
         if (nextMonth !== monthParts(today).year + '-' + String(monthParts(today).month).padStart(2, '0')) params.set('month', nextMonth);
@@ -149,11 +147,10 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
         return `/events${search ? `?${search}` : ''}`;
     };
 
-    const navigateMonth = (nextMonth: string, direction: -1 | 1) => {
+    const navigateMonth = (nextMonth: string) => {
         setLoading(true);
         setSelectedDate(null);
         setRovingDate(`${nextMonth}-01`);
-        setVisibleYear(monthParts(nextMonth).year);
         router.get(setUrl(nextMonth, null), {}, {
             only: ['month', 'monthLabel', 'previousMonth', 'nextMonth', 'calendarEvents', 'events', 'meta'],
             preserveState: true,
@@ -169,7 +166,11 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
     const changeFilter = (next: EventsFilter) => {
         setFilter(next);
         const params = new URLSearchParams(window.location.search);
-        next === 'all' ? params.delete('type') : params.set('type', next);
+        if (next === 'all') {
+            params.delete('type');
+        } else {
+            params.set('type', next);
+        }
         window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
         liveRegionRef.current?.setAttribute('data-message', `${next === 'all' ? 'All' : next === 'campus' ? 'Campus event' : 'Holiday'} filter applied`);
     };
@@ -177,7 +178,11 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
     const changeView = (next: EventsView) => {
         setView(next);
         const params = new URLSearchParams(window.location.search);
-        next === 'month' ? params.delete('view') : params.set('view', 'agenda');
+        if (next === 'month') {
+            params.delete('view');
+        } else {
+            params.set('view', 'agenda');
+        }
         window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
     };
 
@@ -216,7 +221,7 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
             return;
         }
         event.preventDefault();
-        if (!next.startsWith(effectiveMonth)) navigateMonth(next.slice(0, 7), next > date ? 1 : -1);
+        if (!next.startsWith(effectiveMonth)) navigateMonth(next.slice(0, 7));
         setRovingDate(next);
         window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${next}"]`)?.focus());
     };
@@ -295,11 +300,11 @@ export default function Events({ nav, month, monthLabel: serverMonthLabel, displ
                                 <h2 id="calendar-heading" className="font-display text-forest mt-1 text-3xl">{visibleMonthLabel}</h2>
                             </div>
                             <div className="flex items-center gap-2">
-                                <button type="button" onClick={() => navigateMonth(previousMonth, -1)} aria-label={`Go to ${monthLabel(previousMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
+                                <button type="button" onClick={() => navigateMonth(previousMonth)} aria-label={`Go to ${monthLabel(previousMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
                                     <ArrowLeft aria-hidden="true" className="size-5" />
                                 </button>
-                                <button type="button" onClick={() => navigateMonth(today.slice(0, 7), 0 as -1 | 1)} className="border-paper-edge text-forest min-h-11 rounded-lg border px-3 font-sans text-sm font-semibold">Today</button>
-                                <button type="button" onClick={() => navigateMonth(nextMonth, 1)} aria-label={`Go to ${monthLabel(nextMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
+                                <button type="button" onClick={() => navigateMonth(today.slice(0, 7))} className="border-paper-edge text-forest min-h-11 rounded-lg border px-3 font-sans text-sm font-semibold">Today</button>
+                                <button type="button" onClick={() => navigateMonth(nextMonth)} aria-label={`Go to ${monthLabel(nextMonth)}`} className="border-paper-edge text-forest flex size-11 items-center justify-center rounded-lg border">
                                     <ArrowRight aria-hidden="true" className="size-5" />
                                 </button>
                             </div>

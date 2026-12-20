@@ -207,7 +207,6 @@ function Lightbox({
     onChange: (index: number) => void;
     onShare: () => Promise<void>;
 }) {
-    const reducedMotion = useReducedMotion();
     const photo = photos[index];
     const alt = buildAltText(title, index, photos.length, photo.alt);
 
