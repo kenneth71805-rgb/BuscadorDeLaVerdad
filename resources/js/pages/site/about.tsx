@@ -1,21 +1,14 @@
 import PublicLayout, { NavCategory } from '@/components/public-layout';
 import Reveal from '@/components/reveal';
+import TeamMemberCard, { TeamMemberProfile } from '@/components/team-member-card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
-import { getMemberPosition, getMemberSlug, getRosterLayout } from '@/lib/about';
+import { getMemberPosition, getMemberSlug } from '@/lib/about';
 import { Head } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
-import { MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-type Profile = {
-    id: number;
-    name: string;
-    position: string;
-    section: string | null;
-    bio: string | null;
-    link_url: string | null;
-    photo: { url: string; large_url: string; alt: string } | null;
-};
+type Profile = TeamMemberProfile;
 
 type Props = {
     nav: NavCategory[];
@@ -70,7 +63,8 @@ function StatementSection({
         <section
             id={id}
             tabIndex={-1}
-            aria-labelledby={`${id}-heading`}
+            role={['mission', 'vision'].includes(id) ? 'tabpanel' : undefined}
+            aria-labelledby={['mission', 'vision'].includes(id) ? `tab-${id}` : `${id}-heading`}
             className={`scroll-mt-28 py-12 sm:py-16 ${dark ? 'bg-forest-deep -mx-4 px-4 text-white sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8' : 'border-paper-edge border-t'}`}
         >
             <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -91,111 +85,73 @@ function StatementSection({
 }
 
 function PageSubnav({ sections }: { sections: PageSection[] }) {
-    const ids = useMemo(() => sections.filter((section) => section.available).map((section) => section.id), [sections]);
-    const activeId = useScrollSpy(ids);
+    const tabs = useMemo(
+        () => sections.filter((section) => section.available && ['mission', 'vision', 'editorial-team'].includes(section.id)),
+        [sections],
+    );
+    const ids = useMemo(() => tabs.map((section) => section.id), [tabs]);
+    const observedActiveId = useScrollSpy(ids);
     const reducedMotion = useReducedMotion();
-    const indicatorRef = useRef<HTMLSpanElement | null>(null);
-    const listRef = useRef<HTMLUListElement | null>(null);
+    const [activeId, setActiveId] = useState(ids.includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : (ids[0] ?? ''));
+    const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
     useEffect(() => {
-        const activeLink = listRef.current?.querySelector<HTMLAnchorElement>(`a[href="#${activeId}"]`);
-        const list = listRef.current;
-        if (!activeLink || !list || !indicatorRef.current) return;
-        indicatorRef.current.style.transform = `translateX(${activeLink.offsetLeft}px) scaleX(${activeLink.offsetWidth})`;
-    }, [activeId]);
+        if (observedActiveId) setActiveId(observedActiveId);
+    }, [observedActiveId]);
 
-    if (ids.length === 0) return null;
+    useEffect(() => {
+        const syncHash = () => {
+            const hash = window.location.hash.slice(1);
+            if (ids.includes(hash)) setActiveId(hash);
+        };
+        syncHash();
+        window.addEventListener('hashchange', syncHash);
+        return () => window.removeEventListener('hashchange', syncHash);
+    }, [ids]);
 
-    const jumpTo = (event: ReactMouseEvent<HTMLAnchorElement>, id: string) => {
-        event.preventDefault();
+    if (tabs.length === 0) return null;
+
+    const activate = (id: string, moveFocus = false) => {
         const target = document.getElementById(id);
         if (!target) return;
+        setActiveId(id);
         history.replaceState(null, '', `#${id}`);
         target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-        const heading = target.querySelector<HTMLElement>('h2');
-        heading?.setAttribute('tabindex', '-1');
-        window.setTimeout(() => heading?.focus(), reducedMotion ? 0 : 350);
+        if (moveFocus) tabRefs.current[ids.indexOf(id)]?.focus();
     };
 
     return (
-        <nav aria-label="On this page" className="border-paper-edge bg-paper/95 sticky top-[58px] z-20 border-b py-2 backdrop-blur">
-            <div className="relative overflow-x-auto">
-                <ul ref={listRef} className="relative flex min-w-max items-center gap-6 px-1 font-sans text-sm">
-                    {sections.filter((section) => section.available).map((section) => (
-                        <li key={section.id}>
-                            <a
-                                href={`#${section.id}`}
-                                aria-current={activeId === section.id ? 'location' : undefined}
-                                onClick={(event) => jumpTo(event, section.id)}
-                                className={`text-forest inline-flex min-h-11 items-center font-semibold ${activeId === section.id ? '' : 'text-ink-soft'}`}
-                            >
-                                {section.label}
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-                <span
-                    ref={indicatorRef}
-                    aria-hidden="true"
-                    className="bg-gold absolute bottom-0 left-0 h-0.5 w-px origin-left transition-transform duration-240"
-                />
-            </div>
-        </nav>
-    );
-}
-
-function RosterCard({
-    profile,
-    index,
-    onOpen,
-}: {
-    profile: Profile;
-    index: number;
-    onOpen: (profile: Profile, trigger: HTMLButtonElement) => void;
-}) {
-    const position = getMemberPosition(profile.position, profile.section);
-    const hasDetails = Boolean(profile.bio?.trim() || profile.link_url?.trim());
-    const slug = getMemberSlug(profile.name);
-    const alt = `${profile.name}, ${position}`;
-
-    return (
-        <article id={`member-${slug}`} className="group border-paper-edge relative min-w-0 border-b pb-5">
-            {profile.photo ? (
-                <div className="bg-paper-edge/25 border-paper-edge relative aspect-[4/5] overflow-hidden rounded-lg border">
-                    <img
-                        src={profile.photo.url}
-                        alt={alt}
-                        width={800}
-                        height={1000}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain transition-transform duration-500"
-                        style={{ viewTransitionName: `member-${slug}` }}
-                    />
-                </div>
-            ) : (
-                <div className="bg-paper text-forest font-display flex aspect-[4/5] items-center justify-center rounded-lg border border-paper-edge text-5xl" aria-label={alt}>
-                    {profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')}
-                </div>
-            )}
-            <div className="pt-4">
-                <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.12em] uppercase">{position}</p>
-                <h3 className="font-display text-forest mt-1 text-[clamp(1.25rem,2vw,1.75rem)] leading-tight">
-                    {profile.name}
-                </h3>
-                {hasDetails && (
+        <div className="border-paper-edge bg-paper/95 sticky top-[58px] z-20 border-b backdrop-blur">
+            <div role="tablist" aria-label="About sections" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 font-sans text-sm sm:px-6 lg:px-8">
+                {tabs.map((tab, index) => (
                     <button
+                        key={tab.id}
+                        ref={(element) => { tabRefs.current[index] = element; }}
                         type="button"
-                        onClick={(event) => onOpen(profile, event.currentTarget)}
-                        aria-label={`View profile for ${profile.name}`}
-                        className="text-forest mt-3 inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-240 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4"
+                        role="tab"
+                        id={`tab-${tab.id}`}
+                        aria-controls={tab.id}
+                        aria-selected={activeId === tab.id}
+                        tabIndex={activeId === tab.id ? 0 : -1}
+                        onClick={() => activate(tab.id)}
+                        onKeyDown={(event) => {
+                            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                            event.preventDefault();
+                            const nextIndex =
+                                event.key === 'Home' ? 0 :
+                                event.key === 'End' ? tabs.length - 1 :
+                                (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                            activate(tabs[nextIndex].id, true);
+                        }}
+                        className={`relative inline-flex min-h-12 shrink-0 items-center border-b-2 px-4 font-semibold transition-colors ${
+                            activeId === tab.id ? 'border-gold text-forest' : 'border-transparent text-ink-soft hover:text-forest'
+                        }`}
                     >
-                        View profile
-                        <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-240 group-hover:translate-x-1" />
+                        {tab.label}
                     </button>
-                )}
+                ))}
             </div>
-        </article>
+        </div>
     );
 }
 
@@ -208,61 +164,58 @@ function RosterGrid({
     id: string;
     title: string;
     people: Profile[];
-    onOpen: (profile: Profile, trigger: HTMLButtonElement) => void;
+    onOpen: (profile: Profile, trigger: HTMLElement) => void;
 }) {
     if (people.length === 0) return null;
-    const layout = getRosterLayout(people.length, false);
-
-    const gridClass =
-        layout === 'feature'
-            ? 'grid gap-6 md:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.65fr)] md:items-end'
-            : layout === 'two'
-              ? 'grid gap-6 sm:grid-cols-2'
-              : layout === 'three'
-                ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
-                : layout === 'two-by-two'
-                  ? 'grid gap-6 sm:grid-cols-2'
-                  : layout === 'three-columns'
-                    ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
-                    : layout === 'four-plus-three'
-                      ? 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-12'
-                      : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4';
+    const editorInChief = people.find((profile) =>
+        `${profile.position} ${profile.section ?? ''}`.toLowerCase().includes('editor-in-chief'),
+    );
+    const remaining = editorInChief ? people.filter((profile) => profile.id !== editorInChief.id) : people;
+    const groups = remaining.reduce<Map<string, Profile[]>>((result, profile) => {
+        const name = profile.section?.trim() || 'Editorial Board';
+        result.set(name, [...(result.get(name) ?? []), profile]);
+        return result;
+    }, new Map());
 
     return (
-        <section id={id} tabIndex={-1} aria-labelledby={`${id}-heading`} className="scroll-mt-28 py-12 sm:py-16">
+        <section
+            id={id}
+            tabIndex={-1}
+            role={id === 'editorial-team' ? 'tabpanel' : undefined}
+            aria-labelledby={id === 'editorial-team' ? 'tab-editorial-team' : `${id}-heading`}
+            className="scroll-mt-28 py-12 sm:py-16"
+        >
             <Reveal>
                 <div className="border-paper-edge flex items-end justify-between border-b pb-6">
                     <div>
-                        <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">The people behind the publication</p>
+                        <p className="text-brass-text mt-5 font-sans text-xs font-semibold tracking-[0.16em] uppercase">The people behind the publication</p>
                         <h2 id={`${id}-heading`} className="font-display text-forest mt-2 text-[clamp(2rem,4vw,3.25rem)] leading-tight">{title}</h2>
                     </div>
-                    <div className="hidden text-right font-sans sm:block">
-                        <p className="text-ink-soft text-xs font-semibold uppercase">Current roster</p>
-                        <p className="font-display text-forest text-4xl">{String(people.length).padStart(2, '0')}</p>
+                    <div className="border-paper-edge hidden min-w-28 rounded-lg border px-4 py-3 text-right font-sans sm:block">
+                        <p className="text-ink-soft text-xs font-semibold tracking-[0.12em] uppercase">Current roster</p>
+                        <p className="font-display text-forest mt-1 text-4xl leading-none">{people.length}</p>
                     </div>
                 </div>
             </Reveal>
-            <ul className={`${gridClass} mt-7 roster-grid`}>
-                {people.map((profile, index) => {
-                    const specialClass =
-                        layout === 'feature'
-                            ? index === 0
-                                ? ''
-                                : ''
-                            : layout === 'four-plus-three'
-                              ? index < 4
-                                  ? 'lg:col-span-3'
-                                  : index === 4
-                                    ? 'lg:col-start-3 lg:col-span-4'
-                                    : 'lg:col-span-4'
-                              : '';
-                    return (
-                        <Reveal key={profile.id} className={specialClass} delay={Math.min(index * 60, 400)} as="li">
-                            <RosterCard profile={profile} index={index} onOpen={onOpen} />
-                        </Reveal>
-                    );
-                })}
-            </ul>
+            {editorInChief && (
+                <ul className="mt-7 roster-grid roster-feature-grid" aria-label="Editor-in-Chief">
+                    <Reveal as="li" className="md:col-span-2">
+                        <TeamMemberCard profile={editorInChief} onOpen={onOpen} feature />
+                    </Reveal>
+                </ul>
+            )}
+            {Array.from(groups.entries()).map(([groupName, profiles]) => (
+                <div key={groupName} className="mt-10">
+                    <h3 className="border-paper-edge border-b pb-3 font-sans text-sm font-semibold tracking-[0.14em] text-forest uppercase">{groupName}</h3>
+                    <ul className="mt-5 roster-grid" aria-label={groupName}>
+                        {profiles.map((profile, index) => (
+                            <Reveal key={profile.id} delay={Math.min(index * 60, 400)} as="li">
+                                <TeamMemberCard profile={profile} onOpen={onOpen} />
+                            </Reveal>
+                        ))}
+                    </ul>
+                </div>
+            ))}
         </section>
     );
 }
@@ -277,8 +230,14 @@ function ProfileDialog({
     onClose: () => void;
 }) {
     const [selectedId, setSelectedId] = useState<number | null>(openProfile?.id ?? null);
+    const [imageFailed, setImageFailed] = useState(false);
 
-    useEffect(() => setSelectedId(openProfile?.id ?? null), [openProfile]);
+    useEffect(() => {
+        setSelectedId(openProfile?.id ?? null);
+        setImageFailed(false);
+    }, [openProfile]);
+
+    useEffect(() => setImageFailed(false), [selectedId]);
 
     const index = profiles.findIndex((profile) => profile.id === selectedId);
     const profile = index >= 0 ? profiles[index] : null;
@@ -324,20 +283,23 @@ function ProfileDialog({
                     <X aria-hidden="true" className="size-5" />
                 </button>
                 <div className="grid md:grid-cols-[minmax(18rem,.9fr)_minmax(0,1.1fr)]">
-                    {profile.photo ? (
+                    {profile.photo && !imageFailed ? (
                         <div className="bg-paper-edge/30 aspect-[4/5] max-h-[70vh] overflow-hidden">
                             <img
                                 src={profile.photo.large_url}
                                 alt={`${profile.name}, ${position}`}
                                 width={800}
                                 height={1000}
+                                loading="lazy"
+                                decoding="async"
+                                onError={() => setImageFailed(true)}
                                 style={{ viewTransitionName: `member-${getMemberSlug(profile.name)}` }}
-                                className="h-full w-full object-contain"
+                                className="h-full w-full object-cover object-top"
                             />
                         </div>
                     ) : (
-                        <div className="bg-forest text-white font-display flex aspect-[4/5] items-center justify-center text-6xl" aria-label={`${profile.name}, ${position}`}>
-                            {profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')}
+                        <div className="bg-[linear-gradient(145deg,#14532d,#0d3820)] text-white font-display flex aspect-[4/5] items-center justify-center text-6xl" aria-label={`Portrait placeholder for ${profile.name}, ${position}`}>
+                            {profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')}
                         </div>
                     )}
                     <div className="flex min-h-[24rem] flex-col p-6 sm:p-8">
@@ -346,7 +308,7 @@ function ProfileDialog({
                         {profile.bio && <p className="text-ink-soft mt-5 max-w-[65ch] font-serif text-lg leading-8">{profile.bio}</p>}
                         {profile.link_url && (
                             <a href={profile.link_url} target="_blank" rel="noopener noreferrer nofollow" className="text-forest mt-5 inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold underline underline-offset-4">
-                                View profile
+                                {profile.link_url.startsWith('mailto:') ? 'Email' : 'View social/profile link'}
                                 <ArrowRight aria-hidden="true" className="size-4" />
                             </a>
                         )}
@@ -370,12 +332,9 @@ function ProfileDialog({
 export default function About({ nav, content, current, former }: Props) {
     const reducedMotion = useReducedMotion();
     const [openProfile, setOpenProfile] = useState<Profile | null>(null);
-    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const triggerRef = useRef<HTMLElement | null>(null);
 
-    const eligibleProfiles = useMemo(
-        () => [...current, ...former].filter((profile) => Boolean(profile.bio?.trim() || profile.link_url?.trim())),
-        [current, former],
-    );
+    const eligibleProfiles = useMemo(() => [...current, ...former], [current, former]);
 
     useEffect(() => {
         const openFromHash = () => {
@@ -390,7 +349,7 @@ export default function About({ nav, content, current, former }: Props) {
         return () => window.removeEventListener('hashchange', openFromHash);
     }, [eligibleProfiles]);
 
-    const openMember = (profile: Profile, trigger: HTMLButtonElement) => {
+    const openMember = (profile: Profile, trigger: HTMLElement) => {
         triggerRef.current = trigger;
         history.replaceState(null, '', `#member-${getMemberSlug(profile.name)}`);
         if (!reducedMotion && 'startViewTransition' in document) {

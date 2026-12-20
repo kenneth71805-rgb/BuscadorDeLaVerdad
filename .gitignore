@@ -1,7 +1,8 @@
 .DS_Store
+# Environment files may contain credentials. Keep only the documented example.
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -23,3 +24,15 @@ Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
+
+# Local uploads, keys, and databases
+/uploads/
+/storage/app/private/
+/storage/app/uploads/
+*.key
+*.pem
+*.p12
+*.sqlite
+*.sqlite-*
+database/*.sqlite
+database/*.sqlite-*

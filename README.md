@@ -32,6 +32,10 @@ composer run dev
 reminders, nightly backups and the existing one-week retention task.
 Run the tests with `php artisan test`.
 
+## Security
+
+Before local setup or deployment, review [SECURITY.md](SECURITY.md). Copy [.env.example](.env.example) to `.env`, then run `php artisan key:generate`; use the production example and deployment guide for server configuration. Never commit `.env`, credentials, private keys, tokens, or API keys. Variables prefixed `VITE_` are public browser configuration and must not contain secrets. Report suspected vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Who can do what
 
 | | Admin | Editor-in-Chief | Head of Category | Visitor |

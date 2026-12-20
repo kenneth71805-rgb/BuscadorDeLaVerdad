@@ -17,6 +17,9 @@ const suggestedQuestions = [
     'Any upcoming events?',
     'How do I contact the newsroom?',
     'Where can I find photo galleries?',
+    'What is Los Sueños?',
+    'Who makes up the Los Sueños team?',
+    'How do I report a correction?',
 ];
 
 function isLink(value: unknown): value is Link {
@@ -237,7 +240,7 @@ export default function AssistantWidget() {
     };
 
     return (
-        <div className="fixed right-4 bottom-4 z-40 font-sans text-sm sm:right-6 sm:bottom-6">
+        <div className="font-sans text-sm">
             {!open && (
                 <button
                     ref={triggerRef}

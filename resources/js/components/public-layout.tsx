@@ -80,6 +80,7 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
     const [showBackToTop, setShowBackToTop] = useState(false);
     const [showCompactNav, setShowCompactNav] = useState(false);
     const [tickerPaused, setTickerPaused] = useState(false);
+    const [tickerInteractionPaused, setTickerInteractionPaused] = useState(false);
     const [scrollProgress, setScrollProgress] = useState(0);
     const [logoAnimated, setLogoAnimated] = useState(() => {
         try {
@@ -156,7 +157,7 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
 
     useEffect(() => {
         const syncScroll = () => {
-            setShowBackToTop(window.scrollY > 600);
+            setShowBackToTop(window.scrollY > 400);
             const max = document.documentElement.scrollHeight - window.innerHeight;
             setScrollProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
         };
@@ -191,10 +192,26 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
         detailsElements.forEach((details) => {
             syncDisclosure(details);
             details.addEventListener('toggle', () => syncDisclosure(details));
+            const summary = details.querySelector<HTMLElement>('summary');
+            const handleSummaryKeyDown = (event: KeyboardEvent) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    details.open = true;
+                    window.requestAnimationFrame(() => {
+                        const links = Array.from(details.querySelectorAll<HTMLElement>('a'));
+                        (event.key === 'ArrowDown' ? links[0] : links[links.length - 1])?.focus();
+                    });
+                }
+            };
+            summary?.addEventListener('keydown', handleSummaryKeyDown);
+            (details as HTMLDetailsElement & { __summaryKeyHandler?: (event: KeyboardEvent) => void }).__summaryKeyHandler = handleSummaryKeyDown;
         });
         return () => {
             detailsElements.forEach((details) => {
                 details.removeEventListener('toggle', () => syncDisclosure(details));
+                const summary = details.querySelector<HTMLElement>('summary');
+                const handler = (details as HTMLDetailsElement & { __summaryKeyHandler?: (event: KeyboardEvent) => void }).__summaryKeyHandler;
+                if (handler) summary?.removeEventListener('keydown', handler);
             });
         };
     }, []);
@@ -481,15 +498,19 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                     {ticker.length >= 3 && (
                         <div
                             className="bg-forest-deep text-white"
-                            onMouseEnter={() => setTickerPaused(true)}
-                            onMouseLeave={() => setTickerPaused(false)}
-                            onFocus={() => setTickerPaused(true)}
-                            onBlur={() => setTickerPaused(false)}
+                            onMouseEnter={() => setTickerInteractionPaused(true)}
+                            onMouseLeave={() => setTickerInteractionPaused(false)}
+                            onFocus={() => setTickerInteractionPaused(true)}
+                            onBlur={(event) => {
+                                if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                                    setTickerInteractionPaused(false);
+                                }
+                            }}
                         >
-                            <div className="mx-auto flex max-w-7xl items-center overflow-hidden px-4 sm:px-6 lg:px-8">
-                                <span className="bg-brass text-forest-deep relative z-10 shrink-0 px-3 py-2 font-sans text-xs font-bold uppercase">Latest</span>
-                                <div className="min-w-0 flex-1 overflow-hidden" aria-live="off">
-                                    <div className={`ticker-track font-sans text-sm ${tickerPaused ? 'ticker-paused' : ''}`}>
+                            <div className="mx-auto flex max-w-7xl items-center px-4 sm:px-6 lg:px-8">
+                                <span className="bg-brass text-forest-deep relative z-10 h-11 shrink-0 content-center px-3 font-sans text-xs font-bold uppercase">Latest</span>
+                                <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden" aria-live="off">
+                                    <div className={`ticker-track font-sans text-sm ${tickerPaused || tickerInteractionPaused ? 'ticker-paused' : ''}`}>
                                         {[...ticker, ...ticker].map((item, index) => (
                                             <Link
                                                 key={`${item.href}-${index}`}
@@ -508,7 +529,7 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                                     onClick={() => setTickerPaused((paused) => !paused)}
                                     aria-label={tickerPaused ? 'Play news ticker' : 'Pause news ticker'}
                                     aria-pressed={tickerPaused}
-                                    className="ml-2 flex size-9 shrink-0 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 >
                                     {tickerPaused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
                                 </button>
@@ -548,10 +569,10 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                 <nav aria-label="Primary" className="border-paper-edge sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
                     <div
                         aria-hidden="true"
-                        className="scroll-progress bg-gold absolute inset-x-0 bottom-0 h-0.5"
+                        className="scroll-progress bg-gold absolute inset-x-0 bottom-0 h-px"
                         style={{ '--scroll-progress': scrollProgress } as CSSProperties}
                     />
-                    <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:hidden lg:px-8">
+                    <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 md:hidden lg:px-8">
                         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                             <SheetTrigger asChild>
                                 <button
@@ -664,16 +685,17 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                         {renderSearchForm('mobile-site-search', 'min-w-0 flex-1')}
                     </div>
 
-                    <div className="mx-auto hidden max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 lg:flex lg:px-8">
+                    <div className="mx-auto hidden max-w-7xl items-center gap-4 px-4 py-2 sm:px-6 md:flex lg:px-8">
                         <Link
                             href="/"
                             aria-label="Los Sueños home"
-                            className={`text-forest shrink-0 overflow-hidden transition-[width,opacity,transform] duration-200 ${
-                                showCompactNav ? 'w-8 translate-x-0 opacity-100' : 'w-0 -translate-x-2 opacity-0'
+                            className={`text-forest flex shrink-0 items-center gap-2 overflow-hidden transition-[width,opacity,transform] duration-200 ${
+                                showCompactNav ? 'w-36 translate-x-0 opacity-100' : 'w-0 -translate-x-2 opacity-0'
                             }`}
                             tabIndex={showCompactNav ? 0 : -1}
                         >
                             <BrandMark className="h-8 w-8" />
+                            <span className="font-display whitespace-nowrap text-lg leading-none">Los Sueños</span>
                         </Link>
                         <ul className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                             <li>
@@ -779,35 +801,39 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                     {children}
                 </main>
 
-                {assistant && <AssistantWidget />}
-
-                {showBackToTop && (
-                    <button
-                        type="button"
-                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                        aria-label="Back to top"
-                        className="bg-forest focus-visible:outline-forest fixed right-4 bottom-24 z-40 flex size-12 items-center justify-center rounded-full text-white shadow-lg transition-[transform,opacity] hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none sm:right-6"
-                    >
-                        <svg aria-hidden="true" viewBox="0 0 48 48" className="absolute inset-0 size-12 -rotate-90">
-                            <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-                            <circle
-                                cx="24"
-                                cy="24"
-                                r="22"
-                                fill="none"
-                                stroke="#e3b95a"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeDasharray="138.23"
-                                strokeDashoffset={138.23 * (1 - scrollProgress)}
-                            />
-                        </svg>
-                        <ArrowUp aria-hidden="true" className="size-5" />
-                    </button>
-                )}
+                <div
+                    className="fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6"
+                    style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+                >
+                    {showBackToTop && (
+                        <button
+                            type="button"
+                            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            aria-label="Back to top"
+                            className="bg-forest focus-visible:outline-forest relative flex size-12 items-center justify-center rounded-full text-white shadow-lg transition-[transform,opacity] hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
+                        >
+                            <svg aria-hidden="true" viewBox="0 0 48 48" className="absolute inset-0 size-12 -rotate-90">
+                                <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+                                <circle
+                                    cx="24"
+                                    cy="24"
+                                    r="22"
+                                    fill="none"
+                                    stroke="#e3b95a"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeDasharray="138.23"
+                                    strokeDashoffset={138.23 * (1 - scrollProgress)}
+                                />
+                            </svg>
+                            <ArrowUp aria-hidden="true" className="size-5" />
+                        </button>
+                    )}
+                    {assistant && <AssistantWidget />}
+                </div>
 
                 <footer className="bg-forest-deep mt-12 text-white">
-                    <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_0.6fr_0.6fr] lg:px-8">
+                    <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
                         <div>
                             <Link href="/" className="flex items-center gap-3">
                                 <BrandMark className="h-12 w-auto" />
@@ -815,7 +841,7 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                                     <span className="font-display text-2xl leading-none">Los Sueños</span>
                                 </span>
                             </Link>
-                            <p className="mt-5 max-w-md font-serif text-sm leading-6 text-white/80">Buscador de la Verdad</p>
+                            <p className="mt-5 max-w-md font-serif text-sm leading-6 text-white/80">Independent student reporting for truth, service, and the Los Sueños community.</p>
                         </div>
                         <nav aria-label="Publication links">
                             <p className="font-sans text-xs font-semibold tracking-[0.16em] text-white/75 uppercase">Publication</p>
@@ -840,12 +866,35 @@ export default function PublicLayout({ nav, ticker = [], children }: PropsWithCh
                                 {nav.length === 0 && <li><Link href="/archives" className="text-white/85 hover:text-white">Archives</Link></li>}
                             </ul>
                         </nav>
+                        <div className="space-y-8">
+                            <div>
+                                <p className="font-sans text-xs font-semibold tracking-[0.16em] text-white/75 uppercase">Follow</p>
+                                <ul className="mt-4 grid gap-3 font-sans text-sm">
+                                    <li><a href="https://www.facebook.com/" target="_blank" rel="noreferrer" className="text-white/85 hover:text-white">Facebook</a></li>
+                                    <li><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="text-white/85 hover:text-white">Instagram</a></li>
+                                    <li><a href="https://www.youtube.com/" target="_blank" rel="noreferrer" className="text-white/85 hover:text-white">YouTube</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <p className="font-sans text-xs font-semibold tracking-[0.16em] text-white/75 uppercase">Latest issue</p>
+                                <p className="mt-4 max-w-xs font-serif text-sm leading-6 text-white/80">
+                                    Explore the newest reporting, opinion, features, and photography.
+                                </p>
+                                <Link
+                                    href="/issues"
+                                    className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-white/25 px-4 font-sans text-sm font-semibold text-white transition-[background-color,border-color] hover:border-white/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                >
+                                    Browse recent issues
+                                    <ArrowUp aria-hidden="true" className="size-4 rotate-90" />
+                                </Link>
+                            </div>
+                        </div>
                     </div>
                     <div className="border-t border-white/10">
-                        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 font-sans text-sm text-white/75 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-8">
+                        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 text-center font-sans text-sm text-white/75 sm:px-6 md:grid-cols-[1fr_auto_1fr] md:items-center md:text-left lg:px-8">
                             <p>© {new Date().getFullYear()} Los Sueños</p>
-                            <nav aria-label="Legal" className="md:justify-self-center">
-                                <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                            <nav aria-label="Legal" className="justify-self-center">
+                                <ul className="flex justify-center gap-6">
                                     <li>
                                         <FooterLegalDialog documentType="terms" />
                                     </li>

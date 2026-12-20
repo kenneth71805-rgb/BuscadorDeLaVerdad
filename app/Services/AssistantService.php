@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\FaqEntry;
 use App\Models\Issue;
 use App\Models\Setting;
+use App\Models\StaffProfile;
 
 /**
  * The website helper. It is a plain rule-based FAQ matcher, NOT an AI model, and it says so.
@@ -28,6 +29,9 @@ class AssistantService
         'issues' => ['issue', 'pdf', 'download', 'edition', 'magazine', 'print'],
         'search' => ['search', 'find', 'archive', 'old'],
         'about' => ['mission', 'vision', 'history', 'who'],
+        'staff' => ['staff', 'editor', 'editors', 'writer', 'writers', 'team', 'manage', 'runs'],
+        'corrections' => ['correction', 'corrections', 'incorrect', 'mistake', 'error', 'typo'],
+        'identity' => ['los', 'suenos', 'sueños', 'publication', 'newspaper', 'campus', 'kolehiyo', 'dasmarinas', 'dasmariñas'],
     ];
 
     /** @return list<string> */
@@ -186,9 +190,63 @@ class AssistantService
     private function topicAbout(): array
     {
         $s = Setting::allValues();
-        $text = collect([$s['about_mission'] ? "Mission: {$s['about_mission']}" : null, $s['about_vision'] ? "Vision: {$s['about_vision']}" : null])->filter()->implode("\n");
+        $text = collect([
+            $s['about_history'] ? "History: {$s['about_history']}" : null,
+            $s['about_mission'] ? "Mission: {$s['about_mission']}" : null,
+            $s['about_vision'] ? "Vision: {$s['about_vision']}" : null,
+            $s['about_principles'] ? "Editorial principles: {$s['about_principles']}" : null,
+        ])->filter()->implode("\n\n");
 
         return $this->reply($text ?: 'You can read about the publication and meet its editors on the About page.', [['label' => 'About Los Sueños', 'url' => '/about']]);
+    }
+
+    private function topicIdentity(): array
+    {
+        $s = Setting::allValues();
+        $mission = $s['about_mission'] ? "\nMission: {$s['about_mission']}" : '';
+
+        return $this->reply(
+            "Los Sueños is the student newspaper of Kolehiyo ng Lungsod ng Dasmariñas. It publishes campus news, opinions, features, and photo reporting.{$mission}",
+            [
+                ['label' => 'About Los Sueños', 'url' => '/about'],
+                ['label' => 'Latest stories', 'url' => '/'],
+                ['label' => 'Recent issues', 'url' => '/issues'],
+            ],
+        );
+    }
+
+    private function topicStaff(): array
+    {
+        $profiles = StaffProfile::publicOnly()
+            ->whereNull('archived_at')
+            ->with('category:id,name')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        if ($profiles->isEmpty()) {
+            return $this->reply('Public staff profiles have not been published yet.', [['label' => 'About Los Sueños', 'url' => '/about']]);
+        }
+
+        $names = $profiles->map(function (StaffProfile $profile): string {
+            $section = $profile->category?->name;
+
+            return '• '.$profile->name.' — '.$profile->position.($section ? ' · '.$section : '');
+        })->implode("\n");
+
+        return $this->reply("Public Los Sueños staff:\n{$names}", [['label' => 'Meet the team', 'url' => '/about']]);
+    }
+
+    private function topicCorrections(): array
+    {
+        return $this->reply(
+            'To report a factual mistake or typo, use the Contact form and include the story title, the incorrect information, the correction, and a link or source. The newsroom will review it.',
+            [
+                ['label' => 'Contact the newsroom', 'url' => '/contact'],
+                ['label' => 'About Los Sueños', 'url' => '/about'],
+            ],
+        );
     }
 
     /** Remove things that look like contact details so unanswered questions are stored anonymously. */

@@ -1,5 +1,6 @@
 import PublicLayout, { Card, NavCategory, TickerItem, formatDate } from '@/components/public-layout';
 import Reveal from '@/components/reveal';
+import SectionHeader from '@/components/section-header';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import {
     EventSummary,
@@ -26,36 +27,6 @@ type Props = {
     events: EventSummary[];
     issues: IssueSummary[];
 };
-
-function SectionHeader({ id, index, eyebrow, title, href, linkLabel, dark = false }: {
-    id: string;
-    index: string;
-    eyebrow: string;
-    title: string;
-    href: string;
-    linkLabel: string;
-    dark?: boolean;
-}) {
-    return (
-        <Reveal className="mb-8 flex items-end justify-between gap-4 border-t border-current/30 pt-5">
-            <div className="flex items-end gap-3">
-                <span aria-hidden="true" className={`font-display text-2xl leading-none ${dark ? 'text-gold' : 'text-brass-text'}`}>{index}</span>
-                <div>
-                    <p className={`font-sans text-xs font-semibold tracking-[0.16em] uppercase ${dark ? 'text-gold' : 'text-brass-text'}`}>{eyebrow}</p>
-                    <h2 id={id} className={`font-display mt-1 text-[clamp(1.875rem,4vw,2.5rem)] leading-tight ${dark ? 'text-white' : 'text-forest'}`}>{title}</h2>
-                </div>
-            </div>
-            <Link
-                href={href}
-                className={`group relative inline-flex min-h-11 shrink-0 items-center gap-2 font-sans text-sm font-semibold ${dark ? 'text-white' : 'text-forest'}`}
-            >
-                {linkLabel}
-                <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-240 group-hover:translate-x-1" />
-            </Link>
-        </Reveal>
-    );
-}
-
 export default function Home({ nav, lead, latest, sections, galleries, events, issues }: Props) {
     const reducedMotion = useReducedMotion();
     const [heroOffset, setHeroOffset] = useState(0);
@@ -94,8 +65,8 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
 
             {lead ? (
                 <section className="grid items-stretch gap-6 lg:grid-cols-12" aria-labelledby="lead-story">
-                    <Reveal as="article" className="lg:col-span-8">
-                        <Link href={lead.url} className="group relative block min-h-[520px] max-h-[760px] h-[70vh] overflow-hidden rounded-lg text-white">
+                    <Reveal as="article" className="h-full lg:col-span-8">
+                        <Link href={lead.url} className="group relative block h-full min-h-[520px] overflow-hidden rounded-lg text-white">
                             {lead.image ? (
                                 <div
                                     className="absolute inset-0 overflow-hidden"
@@ -113,10 +84,10 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                             ) : (
                                 <div className="absolute inset-0 bg-forest-deep" aria-hidden="true" />
                             )}
-                            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgba(13,56,32,0.88)_0%,rgba(13,56,32,0.58)_38%,rgba(13,56,32,0.05)_72%)]" />
+                            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgba(13,56,32,0.96)_0%,rgba(13,56,32,0.72)_42%,rgba(13,56,32,0.12)_78%)]" />
                             <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10">
-                                <p className="text-gold font-sans text-xs font-bold tracking-[0.16em] uppercase">{lead.category.name}</p>
-                                <h1 id="lead-story" className="font-display mt-3 max-w-4xl text-[clamp(2.25rem,5vw,4.5rem)] leading-[0.98] font-semibold">
+                                <p className="inline-flex rounded-full bg-forest-deep/90 px-3 py-1.5 text-gold font-sans text-xs font-bold tracking-[0.16em] uppercase ring-1 ring-white/20">{lead.category.name}</p>
+                                <h1 id="lead-story" className="font-display mt-3 max-w-4xl text-[clamp(2.25rem,4.5vw,4rem)] leading-[0.98] font-semibold line-clamp-3">
                                     {lead.title}
                                 </h1>
                                 {(lead.subtitle || lead.excerpt) && (
@@ -143,7 +114,7 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                         </Link>
                     </Reveal>
 
-                    <Reveal as="section" className="border-paper-edge rounded-lg border bg-white px-5 lg:col-span-4" delay={120}>
+                    <Reveal as="section" className="border-paper-edge h-full rounded-lg border bg-white px-5 lg:col-span-4" delay={120}>
                         <div className="border-paper-edge flex items-end justify-between border-b py-5">
                             <div>
                                 <p className="text-brass-text font-sans text-xs font-semibold tracking-[0.16em] uppercase">From the desk</p>
@@ -154,19 +125,23 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                         {latestStories.length > 0 ? (
                             <ul className="divide-paper-edge divide-y">
                                 {latestStories.map((story, index) => (
-                                    <li key={story.url} className={`group relative grid grid-cols-[minmax(0,1fr)_4.5rem] gap-3 py-4 ${index === 0 ? 'border-l-2 border-gold pl-3' : ''}`}>
-                                        <div className="min-w-0">
-                                            <p className="text-brass-text font-sans text-xs font-semibold uppercase">{story.category.name}</p>
-                                            <h3 className="font-display mt-1 line-clamp-2 text-lg leading-tight">
-                                                <Link href={story.url} className="hover:text-forest">{story.title}</Link>
-                                            </h3>
-                                            <time className="text-ink-soft mt-2 block font-sans text-xs">{formatDate(story.published_at)}</time>
-                                        </div>
-                                        {story.image && (
-                                            <Link href={story.url} aria-label={story.title} className="overflow-hidden rounded-md bg-paper">
-                                                <img src={story.image.url} alt="" width={story.image.width} height={story.image.height} loading="lazy" decoding="async" className="aspect-[4/5] h-full w-full object-cover transition-transform duration-240 group-hover:scale-[1.04]" />
-                                            </Link>
-                                        )}
+                                    <li key={story.url}>
+                                        <Link
+                                            href={story.url}
+                                            title={story.title}
+                                            className={`group/story relative grid grid-cols-[minmax(0,1fr)_4.5rem] gap-3 rounded-md py-4 transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-paper-edge/35 focus-visible:-translate-y-0.5 focus-visible:bg-paper-edge/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${index === 0 ? 'border-l-2 border-gold pl-3' : ''}`}
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="text-brass-text font-sans text-xs font-semibold uppercase">{story.category.name}</p>
+                                                <h3 className="font-display mt-1 line-clamp-2 text-lg leading-tight group-hover/story:text-forest group-hover/story:underline group-hover/story:underline-offset-2 group-focus-visible/story:text-forest group-focus-visible/story:underline">{story.title}</h3>
+                                                <time className="text-ink-soft mt-2 block font-sans text-xs">{formatDate(story.published_at)}</time>
+                                            </div>
+                                            {story.image && (
+                                                <span className="overflow-hidden rounded-md bg-paper">
+                                                    <img src={story.image.url} alt="" width={story.image.width} height={story.image.height} loading="lazy" decoding="async" className="aspect-[4/5] h-full w-full object-cover transition-transform duration-200 group-hover/story:scale-[1.04] group-focus-visible/story:scale-[1.04]" />
+                                                </span>
+                                            )}
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>
@@ -209,42 +184,30 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
                 </section>
             )}
 
-            {galleries.length > 0 && (
-                <section className="bg-forest-deep -mx-4 mt-16 px-4 py-14 text-white sm:-mx-6 sm:px-6 md:mt-20 lg:-mx-8 lg:px-8" aria-labelledby="photo-highlights">
-                    <SectionHeader id="photo-highlights" index="01" eyebrow="Seen on campus" title="Photo Galleries" href="/galleries" linkLabel="All galleries" dark />
-                    {galleries.length === 1 ? (
-                        <Reveal className="grid items-center gap-6 md:grid-cols-[3fr_2fr]">
-                            {galleries.map((gallery) => (
-                                <GalleryTile key={gallery.url} gallery={gallery} featured />
-                            ))}
-                        </Reveal>
-                    ) : galleries.length === 2 ? (
-                        <div className="grid gap-6 sm:grid-cols-2">
-                            {galleries.map((gallery, index) => <Reveal key={gallery.url} delay={index * 60}><GalleryTile gallery={gallery} /></Reveal>)}
+            <section className="bg-forest-deep -mx-4 mt-16 px-4 py-14 text-white sm:-mx-6 sm:px-6 md:mt-24 lg:-mx-8 lg:px-8" aria-labelledby="photo-highlights">
+                <SectionHeader id="photo-highlights" number="01" eyebrow="Seen on campus" title="Photo Galleries" actionHref="/galleries" actionLabel="All galleries" dark />
+                {galleries.length > 0 ? (
+                    <div className={`grid gap-6 ${galleries.length === 1 ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))]'}`}>
+                        {galleries.map((gallery, index) => (
+                            <Reveal key={gallery.url} delay={Math.min(index * 60, 400)} className={galleries.length === 1 ? 'w-full' : ''}>
+                                <GalleryTile gallery={gallery} featured={galleries.length === 1} />
+                            </Reveal>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid min-h-64 place-items-center rounded-lg border border-dashed border-white/30 bg-white/5 p-8 text-center">
+                        <div className="max-w-md">
+                            <p className="text-gold font-sans text-xs font-semibold tracking-[0.16em] uppercase">Photo desk</p>
+                            <h3 className="font-display mt-2 text-2xl">More photo stories are coming soon.</h3>
+                            <p className="mt-2 text-sm leading-6 text-white/75">Our photographers are still editing the latest gallery.</p>
                         </div>
-                    ) : galleries.length >= 6 ? (
-                        <div className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
-                            {galleries.map((gallery, index) => (
-                                <Reveal key={gallery.url} delay={Math.min(index * 60, 400)} className="min-w-[78vw] snap-start sm:min-w-[42vw] lg:min-w-[28vw]">
-                                    <GalleryTile gallery={gallery} />
-                                </Reveal>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="grid auto-rows-[12rem] gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                            {galleries.map((gallery, index) => (
-                                <Reveal key={gallery.url} delay={Math.min(index * 60, 400)} className={index === 0 ? 'sm:row-span-2' : ''}>
-                                    <GalleryTile gallery={gallery} />
-                                </Reveal>
-                            ))}
-                        </div>
-                    )}
-                </section>
-            )}
+                    </div>
+                )}
+            </section>
 
             {remainingEvents.length > 0 && (
-                <section className="mt-16 md:mt-20" aria-labelledby="upcoming-events">
-                    <SectionHeader id="upcoming-events" index="02" eyebrow="Mark your calendar" title="Upcoming events" href="/events" linkLabel="All events" />
+                <section className="mt-16 md:mt-24" aria-labelledby="upcoming-events">
+                    <SectionHeader id="upcoming-events" number="02" eyebrow="Mark your calendar" title="Upcoming events" actionHref="/events" actionLabel="All events" />
                     <Reveal as="ol" className="relative ml-2 border-l border-forest/30 pl-7">
                         {remainingEvents.map((event, index) => {
                             const date = manilaDateParts(event.starts_at);
@@ -275,8 +238,8 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             )}
 
             {issues.length > 0 && (
-                <section className="bg-paper-edge/35 -mx-4 mt-16 px-4 py-14 sm:-mx-6 sm:px-6 md:mt-20 lg:-mx-8 lg:px-8" aria-labelledby="recent-issues">
-                    <SectionHeader id="recent-issues" index="03" eyebrow="Read every edition" title="Recent issues" href="/issues" linkLabel="All issues" />
+                <section className="bg-paper-edge/35 -mx-4 mt-16 px-4 py-14 sm:-mx-6 sm:px-6 md:mt-24 lg:-mx-8 lg:px-8" aria-labelledby="recent-issues">
+                    <SectionHeader id="recent-issues" number="03" eyebrow="Read every edition" title="Recent issues" actionHref="/issues" actionLabel="All issues" />
                     {issues.length === 1 ? (
                         <Reveal className="grid items-center gap-8 md:grid-cols-[3fr_2fr]">
                             {issues.map((issue) => <IssueCard key={issue.slug} issue={issue} feature />)}
@@ -294,8 +257,8 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
             )}
 
             {sections.map((section, sectionIndex) => section.stories.length > 0 && (
-                <section key={section.slug} className="mt-16 md:mt-20" aria-labelledby={`sec-${section.slug}`}>
-                    <SectionHeader id={`sec-${section.slug}`} index={String(sectionIndex + 4).padStart(2, '0')} eyebrow="Newsroom section" title={section.name} href={`/${section.slug}`} linkLabel="View all" />
+                <section key={section.slug} className="mt-16 md:mt-24" aria-labelledby={`sec-${section.slug}`}>
+                    <SectionHeader id={`sec-${section.slug}`} number={String(sectionIndex + 4).padStart(2, '0')} eyebrow="Newsroom section" title={section.name} actionHref={`/${section.slug}`} actionLabel="View all" />
                     <div className="grid gap-5 md:grid-cols-3">
                         {section.stories.map((story, index) => (
                             <Reveal key={story.url} as="article" delay={index * 60} className="border-paper-edge group rounded-lg border bg-white">
@@ -320,15 +283,16 @@ export default function Home({ nav, lead, latest, sections, galleries, events, i
 
 function GalleryTile({ gallery, featured = false }: { gallery: GallerySummary; featured?: boolean }) {
     return (
-        <Link href={gallery.url} className={`group relative block h-full overflow-hidden rounded-lg ${featured ? 'min-h-[28rem]' : 'min-h-[16rem]'}`}>
+        <Link href={gallery.url} className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-lg ${featured ? 'md:max-h-[48rem]' : ''}`}>
             {gallery.cover ? (
-                <img src={gallery.cover.url} alt={gallery.cover.alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain bg-paper-edge/20 transition-transform duration-700 group-hover:scale-[1.04]" />
+                <img src={gallery.cover.url} alt={gallery.cover.alt} width={1600} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04] group-focus-visible:scale-[1.04]" />
             ) : (
-                <div aria-hidden="true" className="absolute inset-0 bg-white/5" />
+                <div aria-hidden="true" className="absolute inset-0 bg-forest" />
             )}
-            <div className="absolute inset-x-0 bottom-0 translate-y-0 bg-forest-deep/92 p-4 text-white transition-transform duration-240 sm:translate-y-full sm:group-hover:translate-y-0 sm:group-focus-within:translate-y-0">
+            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgba(7,30,20,0.92)_0%,rgba(7,30,20,0.48)_48%,transparent_78%)]" />
+            <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
                 <p className="text-gold font-sans text-xs font-semibold uppercase">Photo gallery</p>
-                <h3 className="font-display mt-1 line-clamp-2 text-xl leading-tight">{gallery.title}</h3>
+                <h3 className="font-display mt-1 line-clamp-2 text-xl leading-tight sm:text-2xl">{gallery.title}</h3>
             </div>
             <span aria-hidden="true" className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-white text-forest">
                 <ArrowUpRight className="size-4 transition-transform duration-240 group-hover:rotate-45" />
