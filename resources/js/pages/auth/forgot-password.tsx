@@ -35,7 +35,11 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             id="email"
                             type="email"
                             name="email"
-                            autoComplete="off"
+                            autoComplete="email"
+                            inputMode="email"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
                             value={data.email}
                             autoFocus
                             onChange={(e) => setData('email', e.target.value)}
