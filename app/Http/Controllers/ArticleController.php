@@ -57,15 +57,23 @@ class ArticleController extends Controller
         $status = (string) $request->query('status', '');
         $statusValue = S::tryFrom($status);
         $q = trim((string) $request->query('q', ''));
+        $categoryId = $request->integer('category');
+        $availableCategories = $user->hasRole(Role::CategoryHead)
+            ? $user->categories()->where('categories.is_active', true)->orderBy('categories.sort_order')->get(['categories.id', 'categories.name'])
+            : Category::query()->where('is_active', true)->orderBy('sort_order')->get(['id', 'name']);
+        $categoryIds = $availableCategories->pluck('id')->all();
+        $categoryFilter = in_array($categoryId, $categoryIds, true) ? $categoryId : null;
 
         $articles = Article::query()->visibleTo($user)->with(['category:id,name', 'author:id,name'])
             ->when($status === 'pending', fn ($query) => $query->whereIn('status', array_map(fn (S $s) => $s->value, ArticleStats::PENDING)))
             ->when($status !== 'pending' && $statusValue, fn ($query) => $query->where('status', $statusValue->value))
+            ->when($categoryFilter !== null, fn ($query) => $query->where('category_id', $categoryFilter))
             ->when($q !== '', fn ($query) => $query->where('title', 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->latest('updated_at')->paginate(20)->withQueryString()
             ->through(fn (Article $a) => [
                 'id' => $a->id,
                 'title' => $a->title,
+                'category_id' => $a->category_id,
                 'category' => $a->category->name,
                 'author' => $a->author->name,
                 'status' => $a->status->value,
@@ -77,7 +85,15 @@ class ArticleController extends Controller
 
         return Inertia::render('articles/index', [
             'articles' => $articles,
-            'filters' => ['status' => $status !== '' ? $status : null, 'q' => $q],
+            'filters' => [
+                'status' => $status !== '' ? $status : null,
+                'q' => $q,
+                'category' => $categoryFilter,
+            ],
+            'categories' => $availableCategories->map(fn ($category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+            ])->values()->all(),
         ]);
     }
 

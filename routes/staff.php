@@ -85,6 +85,7 @@ Route::middleware(['auth', 'role:admin,editor_in_chief,category_head'])->group(f
     Route::resource('assignments', AssignmentController::class)->except(['show', 'destroy']);
     Route::patch('assignments/{assignment}/archive', [AssignmentController::class, 'archive'])->name('assignments.archive');
     Route::put('assignments/{assignment}/status', [AssignmentController::class, 'status'])->name('assignments.status');
+    Route::post('assignments/{assignment}/review-notes', [AssignmentController::class, 'reviewNote'])->name('assignments.review-notes.store');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::put('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::put('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');

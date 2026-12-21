@@ -6,10 +6,17 @@ use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Assignment extends Model
 {
-    public const STATUSES = ['open' => 'Open', 'in_progress' => 'In progress', 'done' => 'Done', 'cancelled' => 'Cancelled'];
+    public const STATUSES = [
+        'open' => 'Open',
+        'in_progress' => 'In progress',
+        'review_requested' => 'Review requested',
+        'done' => 'Done',
+        'cancelled' => 'Cancelled',
+    ];
 
     protected $fillable = ['category_id', 'assigned_to', 'title', 'description', 'due_at'];
 
@@ -33,9 +40,14 @@ class Assignment extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function reviewNotes(): HasMany
+    {
+        return $this->hasMany(AssignmentReviewNote::class)->latest();
+    }
+
     public function isOpen(): bool
     {
-        return in_array($this->status, ['open', 'in_progress'], true);
+        return in_array($this->status, ['open', 'in_progress', 'review_requested'], true);
     }
 
     public function isOverdue(): bool

@@ -16,6 +16,13 @@ class AssignmentPolicy
     /** Edit details: Admin, Editor-in-Chief, the Head of that category, or the person who created it. */
     public function update(User $user, Assignment $a): bool
     {
+        if ($a->assigned_to === $user->id && $a->created_by !== $user->id) {
+            $creator = $a->creator;
+            if ($creator && $creator->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead)) {
+                return false;
+            }
+        }
+
         return $this->manage($user, $a);
     }
 

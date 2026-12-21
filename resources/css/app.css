@@ -27,6 +27,15 @@
     --auth-success-text: #14532d;
     --auth-autofill: #ffffff;
     --auth-autofill-text: #1c1917;
+    --status-pitched: #8b6fcb;
+    --status-assigned: #6c8fb3;
+    --status-drafting: #a77c18;
+    --status-in-review: #2563a9;
+    --status-revisions: #b45309;
+    --status-approved: #18794e;
+    --status-scheduled: #7c3a93;
+    --status-published: #14532d;
+    --status-archived: #6b7280;
 }
 
 .dark {
@@ -42,6 +51,21 @@
     --auth-success-text: #dff7e9;
     --auth-autofill: #1a2621;
     --auth-autofill-text: #ecf3ee;
+    --status-pitched: #c4b5fd;
+    --status-assigned: #93c5fd;
+    --status-drafting: #f0c66a;
+    --status-in-review: #93c5fd;
+    --status-revisions: #fdba74;
+    --status-approved: #86efac;
+    --status-scheduled: #d8b4fe;
+    --status-published: #9bc8a8;
+    --status-archived: #d1d5db;
+}
+
+.article-status-badge {
+    border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-card));
+    color: var(--color-ink);
 }
 
 .auth-page {
