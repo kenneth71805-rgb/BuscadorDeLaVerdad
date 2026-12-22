@@ -20,7 +20,7 @@ class ReportController extends Controller
             return redirect()->route('login');
         }
 
-        abort_unless($user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead), 403);
+        abort_unless($user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard), 403);
 
         $filters = $this->filters($request);
 
@@ -35,7 +35,7 @@ class ReportController extends Controller
     public function export(Request $request, ReportService $reports): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead), 403);
+        abort_unless($user && $user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard), 403);
 
         $filters = $this->filters($request);
         $report = $reports->build($filters['from'], $filters['to'], $filters['scope']);
@@ -94,7 +94,9 @@ class ReportController extends Controller
             $from = $to->copy()->subDays(366);
         }
 
-        $allowed = $user && $user->hasRole(Role::CategoryHead) ? $user->categories()->pluck('categories.id')->all() : null;
+        $allowed = $user && $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
+            ? $user->categories()->pluck('categories.id')->all()
+            : null;
         $chosen = $request->integer('category') ?: null;
         $scope = $allowed;
         if ($chosen && ($allowed === null || in_array($chosen, $allowed, true))) {

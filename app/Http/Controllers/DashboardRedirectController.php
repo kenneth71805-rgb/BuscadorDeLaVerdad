@@ -12,7 +12,7 @@ class DashboardRedirectController extends Controller
         return match ($request->user()->role) {
             Role::Admin => redirect()->route('admin.dashboard'),
             Role::EditorInChief => redirect()->route('editor.dashboard'),
-            Role::CategoryHead => redirect()->route('category.dashboard'),
+            Role::CategoryHead, Role::EditorialBoard => redirect()->route('category.dashboard'),
             default => abort(403, 'This account has no staff access.'),
         };
     }

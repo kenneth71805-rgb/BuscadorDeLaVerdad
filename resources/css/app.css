@@ -396,7 +396,10 @@
     background: var(--card);
     padding: 0.65rem 0.75rem;
     box-shadow: 0 7px 22px rgb(20 30 20 / 5%);
-    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    transition:
+        transform 160ms ease,
+        box-shadow 160ms ease,
+        border-color 160ms ease;
 }
 
 .calendar-agenda-item:hover {
@@ -903,12 +906,24 @@ nav details[open] > ul {
     animation: drawer-link-enter 240ms var(--ease-quint) both;
 }
 
-.guest-mobile-sheet li:nth-child(2) { animation-delay: 40ms; }
-.guest-mobile-sheet li:nth-child(3) { animation-delay: 80ms; }
-.guest-mobile-sheet li:nth-child(4) { animation-delay: 120ms; }
-.guest-mobile-sheet li:nth-child(5) { animation-delay: 160ms; }
-.guest-mobile-sheet li:nth-child(6) { animation-delay: 200ms; }
-.guest-mobile-sheet li:nth-child(7) { animation-delay: 240ms; }
+.guest-mobile-sheet li:nth-child(2) {
+    animation-delay: 40ms;
+}
+.guest-mobile-sheet li:nth-child(3) {
+    animation-delay: 80ms;
+}
+.guest-mobile-sheet li:nth-child(4) {
+    animation-delay: 120ms;
+}
+.guest-mobile-sheet li:nth-child(5) {
+    animation-delay: 160ms;
+}
+.guest-mobile-sheet li:nth-child(6) {
+    animation-delay: 200ms;
+}
+.guest-mobile-sheet li:nth-child(7) {
+    animation-delay: 240ms;
+}
 
 @keyframes drawer-link-enter {
     from {
@@ -1430,6 +1445,18 @@ nav details[open] > ul {
     --sidebar-accent-foreground: #fff8e9;
     --sidebar-border: #345746;
     --sidebar-ring: #d1b273;
+    --conversation-mine: #173d2e;
+    --conversation-mine-foreground: #fffdf8;
+    --conversation-mine-meta: #dbe2dc;
+    --conversation-other: #ebe7dc;
+    --conversation-other-foreground: #202821;
+    --conversation-other-meta: #68736a;
+    --conversation-mention-background: #dce9e0;
+    --conversation-mention-foreground: #173d2e;
+    --conversation-mention-current-background: #d8b86f;
+    --conversation-mention-current-foreground: #173d2e;
+    --conversation-mine-mention-background: #fffdf8;
+    --conversation-mine-mention-foreground: #173d2e;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -1488,6 +1515,18 @@ nav details[open] > ul {
     --sidebar-accent-foreground: #f4f0e5;
     --sidebar-border: #304337;
     --sidebar-ring: #d0ad69;
+    --conversation-mine: #143527;
+    --conversation-mine-foreground: #f4f0e5;
+    --conversation-mine-meta: #cbd6cd;
+    --conversation-other: #202b23;
+    --conversation-other-foreground: #f4f0e5;
+    --conversation-other-meta: #b9c2b9;
+    --conversation-mention-background: #263229;
+    --conversation-mention-foreground: #dcebd8;
+    --conversation-mention-current-background: #5a4a2a;
+    --conversation-mention-current-foreground: #f4f0e5;
+    --conversation-mine-mention-background: #f4f0e5;
+    --conversation-mine-mention-foreground: #173d2e;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -1515,6 +1554,49 @@ nav details[open] > ul {
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+}
+
+.conversation-bubble {
+    max-width: min(70%, 520px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.conversation-mine-bubble {
+    background: var(--conversation-mine);
+    color: var(--conversation-mine-foreground);
+}
+
+.conversation-other-bubble {
+    background: var(--conversation-other);
+    color: var(--conversation-other-foreground);
+}
+
+.conversation-mine-bubble .conversation-bubble-meta {
+    color: var(--conversation-mine-meta);
+}
+
+.conversation-other-bubble .conversation-bubble-meta {
+    color: var(--conversation-other-meta);
+}
+
+.conversation-mention-chip {
+    border-radius: 0.375rem;
+    background: var(--conversation-mention-background);
+    color: var(--conversation-mention-foreground);
+    font-weight: 600;
+    padding-inline: 0.2rem;
+}
+
+.conversation-mention-current {
+    background: var(--conversation-mention-current-background);
+    color: var(--conversation-mention-current-foreground);
+}
+
+.conversation-mine-bubble .conversation-mine-mention {
+    background: var(--conversation-mine-mention-background);
+    color: var(--conversation-mine-mention-foreground);
 }
 
 .workspace-content {

@@ -13,7 +13,7 @@ class ArticleRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        if (! $user?->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead)) {
+        if (! $user?->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard)) {
             return false;
         }
 
@@ -46,7 +46,7 @@ class ArticleRequest extends FormRequest
                 $user = $this->user();
                 $categoryId = (int) $this->input('category_id');
 
-                $allowed = $user->hasRole(Role::CategoryHead)
+                $allowed = $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
                     ? $user->headsCategory($categoryId)
                     : Category::whereKey($categoryId)->where('is_active', true)->exists();
 

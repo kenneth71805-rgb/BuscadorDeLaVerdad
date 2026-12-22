@@ -148,7 +148,7 @@ it('lets an admin transition an article with a reason and an audit trail', funct
 });
 
 it('does not let users grant themselves roles through mass assignment', function () {
-    $user = User::create(['name' => 'X', 'email' => 'x@example.com', 'password' => 'secret-pass-1',
+    $user = User::create(['name' => 'X', 'email' => 'x@example.com', 'username' => 'x', 'password' => 'secret-pass-1',
         'role' => 'admin', 'can_override' => true]);
 
     expect($user->fresh()->role)->toBeNull();

@@ -49,7 +49,7 @@ class StaffController extends Controller
             ));
 
         if ($sort === 'role') {
-            $staffQuery->orderByRaw("CASE role WHEN 'admin' THEN 0 WHEN 'editor_in_chief' THEN 1 WHEN 'category_head' THEN 2 ELSE 3 END {$direction}");
+            $staffQuery->orderByRaw("CASE role WHEN 'admin' THEN 0 WHEN 'editor_in_chief' THEN 1 WHEN 'category_head' THEN 2 WHEN 'editorial_board' THEN 3 ELSE 4 END {$direction}");
         } elseif ($sort === 'status') {
             $staffQuery->orderBy('is_active', $direction === 'asc' ? 'desc' : 'asc');
         } else {
@@ -108,7 +108,12 @@ class StaffController extends Controller
         $data = $request->validated();
 
         $user = DB::transaction(function () use ($data, $request) {
-            $user = new User(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
+            $user = new User([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'username' => $data['username'],
+                'password' => $data['password'],
+            ]);
             $user->forceFill($this->privileged($data) + ['email_verified_at' => now()])->save();
             $user->categories()->sync($this->categoryIds($data));
 
@@ -140,7 +145,7 @@ class StaffController extends Controller
             $before = $user->only(['role', 'is_active', 'position', 'can_override', 'can_publish']);
             $beforeCats = $user->categories()->pluck('categories.id')->sort()->values()->all();
 
-            $user->forceFill(['name' => $data['name'], 'email' => $data['email']] + $new);
+            $user->forceFill(['name' => $data['name'], 'email' => $data['email'], 'username' => $data['username']] + $new);
             if (! empty($data['password'])) {
                 $user->password = $data['password'];
                 $user->setRememberToken(Str::random(60)); // signs out "remember me" logins too
@@ -207,13 +212,17 @@ class StaffController extends Controller
             'is_active' => (bool) $data['is_active'],
             'position' => $data['position'] ?? null,
             'can_override' => $role === Role::Admin && ! empty($data['can_override']),
-            'can_publish' => $role === Role::CategoryHead && ! empty($data['can_publish']),
+            'can_publish' => in_array($role, [Role::CategoryHead, Role::EditorialBoard], true) && ! empty($data['can_publish']),
         ];
     }
 
     private function categoryIds(array $data): array
     {
-        return Role::from($data['role']) === Role::CategoryHead ? array_values($data['category_ids'] ?? []) : [];
+        $role = Role::from($data['role']);
+
+        return in_array($role, [Role::CategoryHead, Role::EditorialBoard], true)
+            ? array_values($data['category_ids'] ?? [])
+            : [];
     }
 
     private function guardSelfAndLastAdmin(User $actor, User $target, array $new): void
@@ -244,6 +253,7 @@ class StaffController extends Controller
             'id' => $u->id,
             'name' => $u->name,
             'email' => $u->email,
+            'username' => $u->username,
             'role' => $u->role?->value,
             'role_label' => $u->role?->label(),
             'position' => $u->position,

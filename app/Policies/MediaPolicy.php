@@ -20,7 +20,9 @@ class MediaPolicy
     public function update(User $user, Media $media): bool
     {
         return $user->hasRole(Role::Admin, Role::EditorInChief)
-            || ($media->uploader_id === $user->id && $user->hasRole(Role::CategoryHead) && ! $media->is_public);
+            || ($media->uploader_id === $user->id
+                && $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
+                && ! $media->is_public);
     }
 
     public function delete(User $user, Media $media): bool

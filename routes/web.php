@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public contact form: 5 messages per hour per visitor.
 RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by((string) $request->ip()));
+RateLimiter::for('conversation-read', fn (Request $request) => Limit::perMinute(30)
+    ->by((string) ($request->user()?->id ?? $request->ip())));
 
 Route::get('/', Site\HomeController::class)->name('home');
 

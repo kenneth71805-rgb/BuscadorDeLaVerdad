@@ -30,7 +30,7 @@ class Notifier
     /** Heads who may review this category (their own submissions excluded by the caller). */
     public static function reviewers(int $categoryId): Collection
     {
-        return User::query()->where('role', Role::CategoryHead->value)->where('is_active', true)
+        return User::query()->whereIn('role', [Role::CategoryHead->value, Role::EditorialBoard->value])->where('is_active', true)
             ->whereHas('categories', fn ($q) => $q->where('categories.id', $categoryId)->where('category_user.can_review', true))->get();
     }
 

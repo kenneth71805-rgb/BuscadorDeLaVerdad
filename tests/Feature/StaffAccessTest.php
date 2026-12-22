@@ -17,6 +17,7 @@ function newStaffPayload(array $overrides = []): array
     return array_merge([
         'name' => 'Maria Santos',
         'email' => 'maria@example.com',
+        'username' => 'maria-santos',
         'role' => 'category_head',
         'position' => 'Sports Editor',
         'is_active' => true,
@@ -197,6 +198,19 @@ it('shows a head only their own categories on their dashboard', function () {
         ->component('category/dashboard')
         ->has('categories', 1)
         ->where('categories.0.id', $mine->id));
+});
+
+it('gives Editorial Board category-scoped newsroom access without admin access', function () {
+    $mine = Category::factory()->create();
+    Category::factory()->create();
+    $board = User::factory()->role(Role::EditorialBoard)->create();
+    $board->categories()->attach($mine);
+
+    $this->actingAs($board)->get('/category')->assertInertia(fn (Assert $page) => $page
+        ->component('category/dashboard')
+        ->has('categories', 1)
+        ->where('categories.0.id', $mine->id));
+    $this->get('/admin')->assertForbidden();
 });
 
 it('creates an admin from the command line with an interactively entered password', function () {

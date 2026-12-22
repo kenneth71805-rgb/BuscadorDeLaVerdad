@@ -185,7 +185,7 @@ class AssignmentController extends Controller
     private function options(Request $request): array
     {
         $user = $request->user();
-        $categories = $user->hasRole(Role::CategoryHead)
+        $categories = $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
             ? $user->categories()->orderBy('sort_order')->get(['categories.id', 'categories.name'])
             : Category::where('is_active', true)->orderBy('sort_order')->get(['id', 'name']);
 

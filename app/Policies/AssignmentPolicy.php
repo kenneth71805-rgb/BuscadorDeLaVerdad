@@ -18,7 +18,7 @@ class AssignmentPolicy
     {
         if ($a->assigned_to === $user->id && $a->created_by !== $user->id) {
             $creator = $a->creator;
-            if ($creator && $creator->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead)) {
+            if ($creator && $creator->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard)) {
                 return false;
             }
         }

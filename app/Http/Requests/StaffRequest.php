@@ -22,6 +22,7 @@ class StaffRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($editing?->id)],
+            'username' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('users', 'username')->ignore($editing?->id)],
             'role' => ['required', Rule::enum(Role::class)],
             'position' => ['nullable', 'string', 'max:120'],
             'is_active' => ['required', 'boolean'],
@@ -37,8 +38,9 @@ class StaffRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                if ($this->input('role') === Role::CategoryHead->value && empty($this->input('category_ids'))) {
-                    $validator->errors()->add('category_ids', 'A Section Head needs at least one section.');
+                if (in_array($this->input('role'), [Role::CategoryHead->value, Role::EditorialBoard->value], true)
+                    && empty($this->input('category_ids'))) {
+                    $validator->errors()->add('category_ids', 'A section-based staff account needs at least one section.');
                 }
             },
         ];

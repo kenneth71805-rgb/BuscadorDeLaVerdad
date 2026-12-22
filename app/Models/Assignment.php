@@ -55,7 +55,7 @@ class Assignment extends Model
         return $this->archived_at === null && $this->isOpen() && $this->due_at->isPast();
     }
 
-    /** Admin/EIC see all; a Head sees their categories' assignments and anything assigned to or created by them. */
+    /** Admin/EIC see all; section staff see their categories' assignments and anything assigned to or created by them. */
     public function scopeVisibleTo(Builder $q, User $user): Builder
     {
         if ($user->hasRole(Role::Admin, Role::EditorInChief)) {

@@ -12,7 +12,7 @@ class AssignmentRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        if (! $user?->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead)) {
+        if (! $user?->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard)) {
             return false;
         }
 
@@ -38,7 +38,8 @@ class AssignmentRequest extends FormRequest
         return [function (Validator $validator) {
             $user = $this->user();
 
-            if ($user->hasRole(Role::CategoryHead) && ! $user->headsCategory((int) $this->input('category_id'))) {
+            if ($user->hasRole(Role::CategoryHead, Role::EditorialBoard)
+                && ! $user->headsCategory((int) $this->input('category_id'))) {
                 $validator->errors()->add('category_id', 'You can only create assignments in your own sections.');
             }
 

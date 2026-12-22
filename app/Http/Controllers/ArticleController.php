@@ -50,7 +50,7 @@ class ArticleController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        if ($user->hasRole(Role::CategoryHead)) {
+        if ($user->hasRole(Role::CategoryHead, Role::EditorialBoard)) {
             $user->loadMissing('categories:id');
         }
 
@@ -58,7 +58,7 @@ class ArticleController extends Controller
         $statusValue = S::tryFrom($status);
         $q = trim((string) $request->query('q', ''));
         $categoryId = $request->integer('category');
-        $availableCategories = $user->hasRole(Role::CategoryHead)
+        $availableCategories = $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
             ? $user->categories()->where('categories.is_active', true)->orderBy('categories.sort_order')->get(['categories.id', 'categories.name'])
             : Category::query()->where('is_active', true)->orderBy('sort_order')->get(['id', 'name']);
         $categoryIds = $availableCategories->pluck('id')->all();
@@ -391,7 +391,7 @@ class ArticleController extends Controller
     {
         $user = $request->user();
 
-        $query = $user->hasRole(Role::CategoryHead)
+        $query = $user->hasRole(Role::CategoryHead, Role::EditorialBoard)
             ? $user->categories()->orderBy('sort_order')
             : Category::query()->where('is_active', true)->orderBy('sort_order');
 

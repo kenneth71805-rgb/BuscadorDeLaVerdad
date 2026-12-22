@@ -10,6 +10,7 @@ export type StaffMember = {
     id: number;
     name: string;
     email: string;
+    username: string;
     role: string | null;
     position: string | null;
     is_active: boolean;
@@ -27,6 +28,7 @@ type Props = {
 type FormData = {
     name: string;
     email: string;
+    username: string;
     role: string;
     position: string;
     is_active: boolean;
@@ -40,6 +42,7 @@ export default function StaffForm({ member, roles, categories }: Props) {
     const { data, setData, post, put, processing, errors } = useForm<FormData>({
         name: member?.name ?? '',
         email: member?.email ?? '',
+        username: member?.username ?? '',
         role: member?.role ?? 'category_head',
         position: member?.position ?? '',
         is_active: member?.is_active ?? true,
@@ -85,6 +88,11 @@ export default function StaffForm({ member, roles, categories }: Props) {
                         <InputError message={errors.email} />
                     </div>
                     <div className="grid gap-2">
+                        <Label htmlFor="username">Username</Label>
+                        <Input id="username" value={data.username} onChange={(e) => setData('username', e.target.value.toLowerCase())} required />
+                        <InputError message={errors.username} />
+                    </div>
+                    <div className="grid gap-2">
                         <Label htmlFor="role">Role</Label>
                         <select
                             id="role"
@@ -109,7 +117,7 @@ export default function StaffForm({ member, roles, categories }: Props) {
             </section>
 
             <aside className="grid content-start gap-5">
-                {data.role === 'category_head' && (
+                {(data.role === 'category_head' || data.role === 'editorial_board') && (
                     <fieldset className="border-border/80 bg-card grid gap-4 rounded-2xl border p-5 shadow-sm sm:p-6">
                         <legend className="sr-only">Section access</legend>
                         <div className="border-border flex items-start gap-3 border-b pb-4">

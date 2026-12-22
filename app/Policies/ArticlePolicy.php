@@ -20,7 +20,7 @@ class ArticlePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead);
+        return $user->hasRole(Role::Admin, Role::EditorInChief, Role::CategoryHead, Role::EditorialBoard);
     }
 
     public function update(User $user, Article $article): bool

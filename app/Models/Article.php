@@ -89,7 +89,7 @@ class Article extends Model
             return $query;
         }
 
-        if ($user->hasRole(Role::CategoryHead)) {
+        if ($user->hasRole(Role::CategoryHead, Role::EditorialBoard)) {
             return $query->whereIn('category_id', $user->categories()->pluck('categories.id'));
         }
 

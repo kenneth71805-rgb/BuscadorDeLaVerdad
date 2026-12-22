@@ -68,7 +68,8 @@ it('signs a person out everywhere when an admin resets their password', function
     }
 
     $this->actingAs($admin)->put("/admin/staff/{$member->id}", [
-        'name' => $member->name, 'email' => $member->email, 'role' => 'editor_in_chief', 'is_active' => true,
+        'name' => $member->name, 'email' => $member->email, 'username' => $member->username,
+        'role' => 'editor_in_chief', 'is_active' => true,
         'position' => null, 'password' => 'a-brand-new-pass-123',
     ])->assertRedirect('/admin/staff');
 

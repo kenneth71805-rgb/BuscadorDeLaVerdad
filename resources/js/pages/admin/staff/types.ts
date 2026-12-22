@@ -1,4 +1,4 @@
-export type StaffRole = 'admin' | 'editor_in_chief' | 'category_head';
+export type StaffRole = 'admin' | 'editor_in_chief' | 'category_head' | 'editorial_board';
 export type StaffRoleFilter = 'all' | StaffRole;
 export type StaffRoleOption = { value: StaffRole; label: string };
 export type StaffStatus = 'all' | 'active' | 'inactive';

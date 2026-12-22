@@ -42,6 +42,7 @@ const roleStyles: Record<StaffRole, string> = {
     admin: 'bg-primary text-primary-foreground',
     editor_in_chief: 'bg-brass/15 text-brass-text',
     category_head: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
+    editorial_board: 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200',
 };
 
 function RoleBadge({ role, label }: { role: StaffRole; label: string }) {
@@ -82,7 +83,7 @@ function SectionChips({ member }: { member: StaffMember }) {
         return (
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted-foreground text-sm">No sections assigned</span>
-                {member.role === 'category_head' && (
+                {(member.role === 'category_head' || member.role === 'editorial_board') && (
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span aria-label="Section required" tabIndex={0} className="text-amber-800 dark:text-amber-300">

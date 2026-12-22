@@ -27,6 +27,7 @@ export interface SharedData {
     auth: Auth;
     flash?: { success?: string | null };
     unread?: number;
+    chat_unread?: number;
     assistant?: boolean;
     [key: string]: unknown;
 }
@@ -36,7 +37,7 @@ export interface User {
     name: string;
     email: string;
     avatar?: string;
-    role?: 'admin' | 'editor_in_chief' | 'category_head' | null;
+    role?: 'admin' | 'editor_in_chief' | 'category_head' | 'editorial_board' | null;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;

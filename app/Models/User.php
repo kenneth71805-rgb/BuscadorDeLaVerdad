@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -16,7 +17,7 @@ class User extends Authenticatable
 
     // role, is_active, can_override and can_publish are deliberately NOT
     // fillable: users must never be able to grant themselves privileges.
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'username', 'password'];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret'];
 
@@ -47,6 +48,21 @@ class User extends Authenticatable
         return $this->belongsToMany(Category::class)->withPivot('can_review')->withTimestamps();
     }
 
+    public function conversationParticipants(): HasMany
+    {
+        return $this->hasMany(ConversationParticipant::class);
+    }
+
+    public function conversationMessages(): HasMany
+    {
+        return $this->hasMany(ConversationMessage::class, 'sender_id');
+    }
+
+    public function conversationMessageReads(): HasMany
+    {
+        return $this->hasMany(ConversationMessageRead::class);
+    }
+
     public function hasRole(Role ...$roles): bool
     {
         return (bool) $this->is_active && $this->role !== null && in_array($this->role, $roles, true);
@@ -54,7 +70,7 @@ class User extends Authenticatable
 
     public function headsCategory(int $categoryId): bool
     {
-        if (! $this->hasRole(Role::CategoryHead)) {
+        if (! $this->hasRole(Role::CategoryHead, Role::EditorialBoard)) {
             return false;
         }
 
@@ -65,7 +81,7 @@ class User extends Authenticatable
 
     public function canReviewCategory(int $categoryId): bool
     {
-        return $this->hasRole(Role::CategoryHead)
+        return $this->hasRole(Role::CategoryHead, Role::EditorialBoard)
             && $this->categories()->whereKey($categoryId)->wherePivot('can_review', true)->exists();
     }
 }

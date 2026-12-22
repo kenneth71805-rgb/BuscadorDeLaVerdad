@@ -14,6 +14,7 @@ import {
     Inbox,
     LayoutGrid,
     Menu,
+    MessageCircle,
     MessageCircleQuestion,
     Newspaper,
     ScrollText,
@@ -36,6 +37,7 @@ const navByRole: Record<string, NavGroup[]> = {
                 { title: 'Assignments', url: '/assignments', icon: ClipboardList },
                 { title: 'Editorial calendar', url: '/calendar', icon: CalendarDays },
                 { title: 'Reports', url: '/reports', icon: BarChart3 },
+                { title: 'Conversations', url: '/conversations', icon: MessageCircle },
                 { title: 'Notifications', url: '/notifications', icon: Bell },
                 { title: 'Inbox', url: '/inbox', icon: Inbox },
             ],
@@ -76,6 +78,7 @@ const navByRole: Record<string, NavGroup[]> = {
                 { title: 'Assignments', url: '/assignments', icon: ClipboardList },
                 { title: 'Editorial calendar', url: '/calendar', icon: CalendarDays },
                 { title: 'Reports', url: '/reports', icon: BarChart3 },
+                { title: 'Conversations', url: '/conversations', icon: MessageCircle },
                 { title: 'Notifications', url: '/notifications', icon: Bell },
                 { title: 'Inbox', url: '/inbox', icon: Inbox },
             ],
@@ -100,6 +103,22 @@ const navByRole: Record<string, NavGroup[]> = {
                 { title: 'Assignments', url: '/assignments', icon: ClipboardList },
                 { title: 'Editorial calendar', url: '/calendar', icon: CalendarDays },
                 { title: 'Reports', url: '/reports', icon: BarChart3 },
+                { title: 'Conversations', url: '/conversations', icon: MessageCircle },
+                { title: 'Notifications', url: '/notifications', icon: Bell },
+            ],
+        },
+        { title: 'Media management', items: [{ title: 'Media library', url: '/media', icon: Image }] },
+    ],
+    editorial_board: [
+        { title: 'Overview', items: [{ title: 'My sections', url: '/category', icon: LayoutGrid }] },
+        {
+            title: 'Editorial workflow',
+            items: [
+                { title: 'Articles', url: '/articles', icon: Newspaper },
+                { title: 'Assignments', url: '/assignments', icon: ClipboardList },
+                { title: 'Editorial calendar', url: '/calendar', icon: CalendarDays },
+                { title: 'Reports', url: '/reports', icon: BarChart3 },
+                { title: 'Conversations', url: '/conversations', icon: MessageCircle },
                 { title: 'Notifications', url: '/notifications', icon: Bell },
             ],
         },
@@ -109,7 +128,7 @@ const navByRole: Record<string, NavGroup[]> = {
 
 export function AppSidebar() {
     const page = usePage<SharedData>();
-    const { auth, unread = 0 } = page.props;
+    const { auth, unread = 0, chat_unread = 0 } = page.props;
     const [mobileOpen, setMobileOpen] = useState(false);
     const currentPath = page.url.split('?')[0];
     const user = auth.user;
@@ -122,7 +141,11 @@ export function AppSidebar() {
     const home = groups[0]?.items[0]?.url ?? '/dashboard';
     const groupsWithUnread = groups.map((group) => ({
         ...group,
-        items: group.items.map((item) => (item.url === '/notifications' && unread ? { ...item, title: `Notifications (${unread})` } : item)),
+        items: group.items.map((item) => {
+            if (item.url === '/notifications' && unread) return { ...item, title: `Notifications (${unread})` };
+            if (item.url === '/conversations' && chat_unread) return { ...item, title: `Conversations (${chat_unread})` };
+            return item;
+        }),
     }));
 
     const renderNavigation = (closeAfterNavigation = false) => (

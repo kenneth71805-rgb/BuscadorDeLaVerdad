@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 use function Laravel\Prompts\password;
 
@@ -29,7 +30,20 @@ class CreateAdmin extends Command
             validate: fn (string $v) => strlen($v) < 12 ? 'Use at least 12 characters.' : null,
         );
 
-        $user = new User(['name' => $this->argument('name'), 'email' => $this->argument('email'), 'password' => $plain]);
+        $base = Str::slug(explode('@', (string) $this->argument('email'))[0], '-');
+        $username = $base ?: 'staff';
+        $suffix = 2;
+        while (User::where('username', $username)->exists()) {
+            $username = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        $user = new User([
+            'name' => $this->argument('name'),
+            'email' => $this->argument('email'),
+            'username' => $username,
+            'password' => $plain,
+        ]);
         $user->forceFill(['role' => Role::Admin, 'email_verified_at' => now()])->save();
         AuditLog::record('staff.created', $user, ['role' => 'admin', 'via' => 'cli']);
 
